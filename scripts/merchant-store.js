@@ -710,6 +710,17 @@ export async function rollFaultyPurchase(merchant, itemData, qty) {
   const dud = foundry.utils.duplicate(itemData);
   if (dud.system?.quantity != null) dud.system.quantity = faulty;
   foundry.utils.setProperty(dud, `flags.${MODULE_ID}.faulty`, true);
+  // GM-only description note. This both marks the item for the GM (players
+  // never see the GM section) and makes the faulty stack's system data differ
+  // from clean copies, so PF2e's automatic item stacking cannot merge good
+  // and faulty units back into one stack (stacking compares system data and
+  // ignores flags).
+  const gmNote = "<p><strong>Faulty goods:</strong> failed the merchant's secret flat check "
+    + "at purchase — no significant effect when used.</p>";
+  const prevGm = dud.system?.description?.gm ?? "";
+  if (!prevGm.includes("Faulty goods:")) {
+    foundry.utils.setProperty(dud, "system.description.gm", `${prevGm}${gmNote}`);
+  }
   stacks.push(dud);
   return { stacks, report };
 }
