@@ -1,19 +1,21 @@
 {
   "id": "pf2e-cinematic-merchant",
   "title": "PF2e Merchant",
-  "description": "Click-a-tile merchant shops for Pathfinder 2e. Link a Loot actor to any scene tile, fill it from the compendium browser or weighted random stock, add per-character discounts, daily offers, services, a transaction history and alpha-aware tile click areas — all in a single drag/resize/popout-capable parchment window.",
-  "version": "0.1.11",
+  "description": "Click-a-tile merchant shops for Pathfinder 2e. Link a Loot actor to any scene tile, fill it from the compendium browser or weighted random stock, add per-character discounts, daily offers, services, a transaction history and alpha-aware tile click areas \u2014 all in a single drag/resize/popout-capable parchment window.",
+  "version": "0.1.12",
   "compatibility": {
     "minimum": "13",
     "verified": "14",
     "maximum": "14"
   },
   "authors": [
-    { "name": "gooze" }
+    {
+      "name": "gooze"
+    }
   ],
-  "url": "https://github.com/Iceman1991/Foundry-PF2-Merchant",
-  "manifest": "https://github.com/Iceman1991/Foundry-PF2-Merchant/releases/latest/download/module.json",
-  "download": "https://github.com/Iceman1991/Foundry-PF2-Merchant/releases/latest/download/pf2e-cinematic-merchant.zip",
+  "url": "https://github.com/dmliquidity/Foundry-PF2-Merchant",
+  "manifest": "https://github.com/dmliquidity/Foundry-PF2-Merchant/releases/latest/download/module.json",
+  "download": "https://github.com/dmliquidity/Foundry-PF2-Merchant/releases/download/v0.1.12/pf2e-cinematic-merchant.zip",
   "readme": "https://github.com/Iceman1991/Foundry-PF2-Merchant/blob/master/README.md",
   "changelog": "https://github.com/Iceman1991/Foundry-PF2-Merchant/blob/master/CHANGELOG.md",
   "bugs": "https://github.com/Iceman1991/Foundry-PF2-Merchant/issues",
@@ -26,12 +28,26 @@
     "styles/merchant.css"
   ],
   "languages": [
-    { "lang": "en", "name": "English", "path": "lang/en.json" },
-    { "lang": "de", "name": "Deutsch", "path": "lang/de.json" }
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    },
+    {
+      "lang": "de",
+      "name": "Deutsch",
+      "path": "lang/de.json"
+    }
   ],
   "relationships": {
     "systems": [
-      { "id": "pf2e", "type": "system", "compatibility": { "minimum": "6.0.0" } }
+      {
+        "id": "pf2e",
+        "type": "system",
+        "compatibility": {
+          "minimum": "6.0.0"
+        }
+      }
     ]
   },
   "flags": {
