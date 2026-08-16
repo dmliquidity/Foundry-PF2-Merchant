@@ -739,3 +739,41 @@ export function postFaultyReport(merchant, buyerName, reports) {
     whisper: gmIds,
   }).catch(err => console.warn(`${MODULE_ID} | faulty report failed:`, err));
 }
+
+// === Use-time alarm for faulty goods ====================================
+// The purchase check only TRACKS duds — PF2e still resolves the item
+// normally when used, and consuming the last unit deletes the item along
+// with its GM note. This watch whispers every GM the moment a faulty-
+// flagged item's quantity drops or its stack is deleted, so the GM learns
+// "that one was a dud" BEFORE narrating the effect. pre* hooks run on the
+// client that initiates the change (usually the player using the item);
+// players are allowed to create GM-whispered messages, so the alert always
+// reaches the GM exactly once.
+export function registerFaultyUseWatch() {
+  const alertGM = (item, remaining) => {
+    const gmIds = game.users.filter(u => u.isGM).map(u => u.id);
+    if (!gmIds.length) return;
+    const who = item.actor?.name ?? "Someone";
+    ChatMessage.create({
+      content:
+        `<div style="border:2px solid #a00;border-radius:6px;padding:6px 10px;background:rgba(170,0,0,0.08);">` +
+        `<p><strong>⚠️ FAULTY GOODS</strong></p>` +
+        `<p><strong>${who}</strong> just expended (or removed) <strong>${item.name}</strong> from faulty stock — ` +
+        `if it was used, it has <strong>no significant effect</strong>: narrate the dud and disregard its roll.</p>` +
+        `<p style="opacity:0.8">${remaining} faulty unit(s) of this stack remain.</p></div>`,
+      whisper: gmIds,
+    }).catch(err => console.warn(`${MODULE_ID} | faulty-use alert failed:`, err));
+  };
+  Hooks.on("preUpdateItem", (item, changes) => {
+    if (!item.flags?.[MODULE_ID]?.faulty) return;
+    if (!item.actor || item.actor.type === "loot") return; // merchant-side ops are not "use"
+    const newQty = foundry.utils.getProperty(changes, "system.quantity");
+    if (newQty == null || newQty >= (item.system?.quantity ?? 0)) return; // decreases only
+    alertGM(item, newQty);
+  });
+  Hooks.on("preDeleteItem", (item) => {
+    if (!item.flags?.[MODULE_ID]?.faulty) return;
+    if (!item.actor || item.actor.type === "loot") return;
+    alertGM(item, 0);
+  });
+}
