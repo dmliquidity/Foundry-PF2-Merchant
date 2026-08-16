@@ -644,3 +644,87 @@ export function getMerchantDailyOffers(actor) {
   }
   return out;
 }
+
+// === Faulty-goods flat check (e.g. Bottled Solutions in Seven Dooms) =====
+// A merchant flagged with faultyDC (2..20) secretly rolls a flat check per
+// UNIT whenever a matching item is purchased. Units that fail are split into
+// their own stack flagged { faulty: true } — identical to the player (same
+// name, same icon); the GM learns which stacks are duds from a whispered
+// report and can check any item via its module flag.
+//
+//   merchant.setFlag(MODULE_ID, "faultyDC", 2)          // enable (DC 2)
+//   merchant.unsetFlag(MODULE_ID, "faultyDC")           // disable
+//   merchant.setFlag(MODULE_ID, "faultyTraits", [...])  // default ["alchemical"]
+
+export function getMerchantFaultyDC(actor) {
+  const v = Number(actor?.flags?.[MODULE_ID]?.faultyDC ?? 0);
+  return Number.isFinite(v) && v >= 2 && v <= 20 ? v : 0;
+}
+
+export async function setMerchantFaultyDC(actor, dc) {
+  if (!actor) return;
+  const v = Number(dc);
+  if (Number.isFinite(v) && v >= 2 && v <= 20) await actor.setFlag(MODULE_ID, "faultyDC", v);
+  else await actor.unsetFlag(MODULE_ID, "faultyDC");
+}
+
+export function getMerchantFaultyTraits(actor) {
+  const t = actor?.flags?.[MODULE_ID]?.faultyTraits;
+  return Array.isArray(t) && t.length ? t : ["alchemical"];
+}
+
+/**
+ * Roll the merchant's secret quality check for one purchased line.
+ * @param {Actor} merchant  the loot actor sold from
+ * @param {object} itemData plain item data about to be created on the buyer
+ *                          (module flags already stripped by the caller)
+ * @param {number} qty      units purchased
+ * @returns {Promise<{stacks: object[], report: object|null}>}
+ *   stacks — item-data stacks to create instead of the single input stack
+ *   report — { name, dc, rolls, faulty } for postFaultyReport, or null if
+ *            the check does not apply to this merchant/item
+ */
+export async function rollFaultyPurchase(merchant, itemData, qty) {
+  const dc = getMerchantFaultyDC(merchant);
+  if (!dc) return { stacks: [itemData], report: null };
+  const wanted = getMerchantFaultyTraits(merchant);
+  const traits = itemData?.system?.traits?.value ?? [];
+  if (!wanted.some(t => traits.includes(t))) return { stacks: [itemData], report: null };
+
+  const n = Math.max(1, Math.floor(Number(qty) || 1));
+  const rolls = [];
+  for (let i = 0; i < n; i++) {
+    const r = await new Roll("1d20").evaluate();
+    rolls.push(r.total);
+  }
+  const faulty = rolls.filter(t => t < dc).length;
+  const report = { name: itemData.name, dc, rolls, faulty };
+  if (!faulty) return { stacks: [itemData], report };
+
+  const stacks = [];
+  if (n - faulty > 0) {
+    const good = foundry.utils.duplicate(itemData);
+    if (good.system?.quantity != null) good.system.quantity = n - faulty;
+    stacks.push(good);
+  }
+  const dud = foundry.utils.duplicate(itemData);
+  if (dud.system?.quantity != null) dud.system.quantity = faulty;
+  foundry.utils.setProperty(dud, `flags.${MODULE_ID}.faulty`, true);
+  stacks.push(dud);
+  return { stacks, report };
+}
+
+/** Whisper the GM the secret quality-check results for a purchase. */
+export function postFaultyReport(merchant, buyerName, reports) {
+  const rs = (reports ?? []).filter(Boolean);
+  if (!rs.length) return;
+  const gmIds = game.users.filter(u => u.isGM).map(u => u.id);
+  if (!gmIds.length) return;
+  const items = rs.map(r =>
+    `<li><b>${r.name}</b> — flat DC ${r.dc}: [${r.rolls.join(", ")}] → ` +
+    (r.faulty ? `<b>${r.faulty} faulty</b> (flagged)` : "all sound") + "</li>").join("");
+  ChatMessage.create({
+    content: `<p><b>${merchant.name}</b> — secret quality check for <b>${buyerName}</b>:</p><ul>${items}</ul>`,
+    whisper: gmIds,
+  }).catch(err => console.warn(`${MODULE_ID} | faulty report failed:`, err));
+}

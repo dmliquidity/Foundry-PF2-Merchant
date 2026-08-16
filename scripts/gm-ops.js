@@ -12,6 +12,8 @@ import {
   readMerchantCoins,
   recordMerchantTransaction,
   isRarityRefused,
+  rollFaultyPurchase,
+  postFaultyReport,
 } from "./merchant-store.js";
 import { registerHandler } from "./socket-bridge.js";
 
@@ -67,7 +69,9 @@ export function registerGMHandlers() {
     data.system = foundry.utils.duplicate(data.system);
     if (data.system.quantity != null) data.system.quantity = buyQty;
     if (data.flags?.[MODULE_ID]) delete data.flags[MODULE_ID];
-    await viewer.createEmbeddedDocuments("Item", [data]);
+    const { stacks, report } = await rollFaultyPurchase(merchant, data, buyQty);
+    await viewer.createEmbeddedDocuments("Item", stacks);
+    postFaultyReport(merchant, viewer.name, [report]);
 
     if (stockQty > buyQty) {
       await item.update({ "system.quantity": stockQty - buyQty });
@@ -129,6 +133,7 @@ export function registerGMHandlers() {
     const merchantDeletes = [];
     const summary = [];
     const logEntries = [];
+    const faultyReports = [];
 
     for (const line of lines) {
       const item = merchant.items.get(line.itemId);
@@ -148,7 +153,9 @@ export function registerGMHandlers() {
       data.system = foundry.utils.duplicate(data.system);
       if (data.system.quantity != null) data.system.quantity = buyQty;
       if (data.flags?.[MODULE_ID]) delete data.flags[MODULE_ID];
-      itemsToCreate.push(data);
+      const { stacks, report } = await rollFaultyPurchase(merchant, data, buyQty);
+      itemsToCreate.push(...stacks);
+      if (report) faultyReports.push(report);
       if (stockQty > buyQty) merchantUpdates.push({ _id: item.id, "system.quantity": stockQty - buyQty });
       else merchantDeletes.push(item.id);
     }
@@ -161,6 +168,7 @@ export function registerGMHandlers() {
     if (itemsToCreate.length) await viewer.createEmbeddedDocuments("Item", itemsToCreate);
     if (merchantUpdates.length) await merchant.updateEmbeddedDocuments("Item", merchantUpdates);
     if (merchantDeletes.length) await merchant.deleteEmbeddedDocuments("Item", merchantDeletes);
+    postFaultyReport(merchant, viewer.name, faultyReports);
 
     // One history entry per line so the GM sees the individual items, not
     // just an opaque "checkout" event. Sequential to avoid racing concurrent
