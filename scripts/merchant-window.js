@@ -39,6 +39,8 @@ import {
   addMerchantService,
   updateMerchantService,
   removeMerchantService,
+  rollFaultyPurchase,
+  postFaultyReport,
 } from "./merchant-store.js";
 import { openCompendiumPicker } from "./compendium-picker.js";
 import { SERVICE_PRESETS } from "./service-presets.js";
@@ -945,19 +947,23 @@ export class MerchantWindow {
         const itemsToCreate = [];
         const merchantUpdates = [];
         const merchantDeletes = [];
+        const faultyReports = [];
         for (const line of lines) {
           const data = line.item.toObject();
           delete data._id;
           data.system = foundry.utils.duplicate(data.system);
           if (data.system.quantity != null) data.system.quantity = line.qty;
           if (data.flags?.[MODULE_ID]) delete data.flags[MODULE_ID];
-          itemsToCreate.push(data);
+          const { stacks, report } = await rollFaultyPurchase(this.actor, data, line.qty);
+          itemsToCreate.push(...stacks);
+          if (report) faultyReports.push(report);
           if (line.stockQty > line.qty) merchantUpdates.push({ _id: line.item.id, "system.quantity": line.stockQty - line.qty });
           else merchantDeletes.push(line.item.id);
         }
         if (itemsToCreate.length > 0) await this.viewer.createEmbeddedDocuments("Item", itemsToCreate);
         if (merchantUpdates.length > 0) await this.actor.updateEmbeddedDocuments("Item", merchantUpdates);
         if (merchantDeletes.length > 0) await this.actor.deleteEmbeddedDocuments("Item", merchantDeletes);
+        postFaultyReport(this.actor, this.viewer.name, faultyReports);
       } else if (game.users?.activeGM) {
         await callGM("merchant.checkout", {
           merchantId: this.actor.id, viewerId: this.viewer.id,
@@ -2799,7 +2805,9 @@ export class MerchantWindow {
         itemData.system = foundry.utils.duplicate(itemData.system);
         if (itemData.system.quantity != null) itemData.system.quantity = buyQty;
         if (itemData.flags?.[MODULE_ID]) delete itemData.flags[MODULE_ID];
-        await this.viewer.createEmbeddedDocuments("Item", [itemData]);
+        const { stacks, report } = await rollFaultyPurchase(this.actor, itemData, buyQty);
+        await this.viewer.createEmbeddedDocuments("Item", stacks);
+        postFaultyReport(this.actor, this.viewer.name, [report]);
         if (stockQty > buyQty) await item.update({ "system.quantity": stockQty - buyQty });
         else await item.delete();
       } else if (game.users?.activeGM) {

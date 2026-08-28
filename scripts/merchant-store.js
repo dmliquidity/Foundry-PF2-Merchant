@@ -644,3 +644,136 @@ export function getMerchantDailyOffers(actor) {
   }
   return out;
 }
+
+// === Faulty-goods flat check (e.g. Bottled Solutions in Seven Dooms) =====
+// A merchant flagged with faultyDC (2..20) secretly rolls a flat check per
+// UNIT whenever a matching item is purchased. Units that fail are split into
+// their own stack flagged { faulty: true } — identical to the player (same
+// name, same icon); the GM learns which stacks are duds from a whispered
+// report and can check any item via its module flag.
+//
+//   merchant.setFlag(MODULE_ID, "faultyDC", 2)          // enable (DC 2)
+//   merchant.unsetFlag(MODULE_ID, "faultyDC")           // disable
+//   merchant.setFlag(MODULE_ID, "faultyTraits", [...])  // default ["alchemical"]
+
+export function getMerchantFaultyDC(actor) {
+  const v = Number(actor?.flags?.[MODULE_ID]?.faultyDC ?? 0);
+  return Number.isFinite(v) && v >= 2 && v <= 20 ? v : 0;
+}
+
+export async function setMerchantFaultyDC(actor, dc) {
+  if (!actor) return;
+  const v = Number(dc);
+  if (Number.isFinite(v) && v >= 2 && v <= 20) await actor.setFlag(MODULE_ID, "faultyDC", v);
+  else await actor.unsetFlag(MODULE_ID, "faultyDC");
+}
+
+export function getMerchantFaultyTraits(actor) {
+  const t = actor?.flags?.[MODULE_ID]?.faultyTraits;
+  return Array.isArray(t) && t.length ? t : ["alchemical"];
+}
+
+/**
+ * Roll the merchant's secret quality check for one purchased line.
+ * @param {Actor} merchant  the loot actor sold from
+ * @param {object} itemData plain item data about to be created on the buyer
+ *                          (module flags already stripped by the caller)
+ * @param {number} qty      units purchased
+ * @returns {Promise<{stacks: object[], report: object|null}>}
+ *   stacks — item-data stacks to create instead of the single input stack
+ *   report — { name, dc, rolls, faulty } for postFaultyReport, or null if
+ *            the check does not apply to this merchant/item
+ */
+export async function rollFaultyPurchase(merchant, itemData, qty) {
+  const dc = getMerchantFaultyDC(merchant);
+  if (!dc) return { stacks: [itemData], report: null };
+  const wanted = getMerchantFaultyTraits(merchant);
+  const traits = itemData?.system?.traits?.value ?? [];
+  if (!wanted.some(t => traits.includes(t))) return { stacks: [itemData], report: null };
+
+  const n = Math.max(1, Math.floor(Number(qty) || 1));
+  const rolls = [];
+  for (let i = 0; i < n; i++) {
+    const r = await new Roll("1d20").evaluate();
+    rolls.push(r.total);
+  }
+  const faulty = rolls.filter(t => t < dc).length;
+  const report = { name: itemData.name, dc, rolls, faulty };
+  if (!faulty) return { stacks: [itemData], report };
+
+  const stacks = [];
+  if (n - faulty > 0) {
+    const good = foundry.utils.duplicate(itemData);
+    if (good.system?.quantity != null) good.system.quantity = n - faulty;
+    stacks.push(good);
+  }
+  const dud = foundry.utils.duplicate(itemData);
+  if (dud.system?.quantity != null) dud.system.quantity = faulty;
+  foundry.utils.setProperty(dud, `flags.${MODULE_ID}.faulty`, true);
+  // GM-only description note. This both marks the item for the GM (players
+  // never see the GM section) and makes the faulty stack's system data differ
+  // from clean copies, so PF2e's automatic item stacking cannot merge good
+  // and faulty units back into one stack (stacking compares system data and
+  // ignores flags).
+  const gmNote = "<p><strong>Faulty goods:</strong> failed the merchant's secret flat check "
+    + "at purchase — no significant effect when used.</p>";
+  const prevGm = dud.system?.description?.gm ?? "";
+  if (!prevGm.includes("Faulty goods:")) {
+    foundry.utils.setProperty(dud, "system.description.gm", `${prevGm}${gmNote}`);
+  }
+  stacks.push(dud);
+  return { stacks, report };
+}
+
+/** Whisper the GM the secret quality-check results for a purchase. */
+export function postFaultyReport(merchant, buyerName, reports) {
+  const rs = (reports ?? []).filter(Boolean);
+  if (!rs.length) return;
+  const gmIds = game.users.filter(u => u.isGM).map(u => u.id);
+  if (!gmIds.length) return;
+  const items = rs.map(r =>
+    `<li><b>${r.name}</b> — flat DC ${r.dc}: [${r.rolls.join(", ")}] → ` +
+    (r.faulty ? `<b>${r.faulty} faulty</b> (flagged)` : "all sound") + "</li>").join("");
+  ChatMessage.create({
+    content: `<p><b>${merchant.name}</b> — secret quality check for <b>${buyerName}</b>:</p><ul>${items}</ul>`,
+    whisper: gmIds,
+  }).catch(err => console.warn(`${MODULE_ID} | faulty report failed:`, err));
+}
+
+// === Use-time alarm for faulty goods ====================================
+// The purchase check only TRACKS duds — PF2e still resolves the item
+// normally when used, and consuming the last unit deletes the item along
+// with its GM note. This watch whispers every GM the moment a faulty-
+// flagged item's quantity drops or its stack is deleted, so the GM learns
+// "that one was a dud" BEFORE narrating the effect. pre* hooks run on the
+// client that initiates the change (usually the player using the item);
+// players are allowed to create GM-whispered messages, so the alert always
+// reaches the GM exactly once.
+export function registerFaultyUseWatch() {
+  const alertGM = (item, remaining) => {
+    const gmIds = game.users.filter(u => u.isGM).map(u => u.id);
+    if (!gmIds.length) return;
+    const who = item.actor?.name ?? "Someone";
+    ChatMessage.create({
+      content:
+        `<div style="border:2px solid #a00;border-radius:6px;padding:6px 10px;background:rgba(170,0,0,0.08);">` +
+        `<p><strong>⚠️ FAULTY GOODS</strong></p>` +
+        `<p><strong>${who}</strong> just expended (or removed) <strong>${item.name}</strong> from faulty stock — ` +
+        `if it was used, it has <strong>no significant effect</strong>: narrate the dud and disregard its roll.</p>` +
+        `<p style="opacity:0.8">${remaining} faulty unit(s) of this stack remain.</p></div>`,
+      whisper: gmIds,
+    }).catch(err => console.warn(`${MODULE_ID} | faulty-use alert failed:`, err));
+  };
+  Hooks.on("preUpdateItem", (item, changes) => {
+    if (!item.flags?.[MODULE_ID]?.faulty) return;
+    if (!item.actor || item.actor.type === "loot") return; // merchant-side ops are not "use"
+    const newQty = foundry.utils.getProperty(changes, "system.quantity");
+    if (newQty == null || newQty >= (item.system?.quantity ?? 0)) return; // decreases only
+    alertGM(item, newQty);
+  });
+  Hooks.on("preDeleteItem", (item) => {
+    if (!item.flags?.[MODULE_ID]?.faulty) return;
+    if (!item.actor || item.actor.type === "loot") return;
+    alertGM(item, 0);
+  });
+}

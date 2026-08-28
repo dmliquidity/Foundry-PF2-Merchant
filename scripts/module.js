@@ -4,6 +4,7 @@ import { MerchantWindow } from "./merchant-window.js";
 import { registerSoundSettings } from "./sound-fx.js";
 import { registerSocketBridge } from "./socket-bridge.js";
 import { registerGMHandlers } from "./gm-ops.js";
+import { registerFaultyUseWatch } from "./merchant-store.js";
 
 let merchantWindow = null;
 
@@ -72,6 +73,7 @@ Hooks.once("ready", async () => {
   // player's direct ops are denied by Foundry permissions.
   registerGMHandlers();
   registerSocketBridge();
+  registerFaultyUseWatch();
 
   merchantWindow = new MerchantWindow();
   merchantWindow.mount();
