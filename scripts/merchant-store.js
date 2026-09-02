@@ -280,9 +280,28 @@ export function isCoinItem(item) {
 // --- Merchant services (Pathfinder dienstleistungen — bath, lodging,
 //     hireling, spellcasting, repair, ...). Stored as a flag on the
 //     merchant actor: an array of { id, name, description, priceCp,
-//     level, rarity, img } entries. ---
+//     level, rarity, img, hidden } entries.
+//
+//     `hidden` keeps a service on the merchant but out of the players' list.
+//     It is how a shop offers the same thing on different terms — a free
+//     consultation while the party is in favour, the paid one waiting behind
+//     it if that changes — without the GM retyping the service each time. ---
 
 const SERVICES_FLAG = "services";
+
+/**
+ * Pricing block for services whose cost depends on what the customer brings —
+ * a repair worth a fraction of the item, rune work priced off the rune.
+ * Duplicated from service-pricing.js so the store has no import cycle.
+ */
+function normalizeServicePricing(pricing) {
+  const modes = ["flat", "percentOfItem", "runeWork"];
+  return {
+    mode: modes.includes(pricing?.mode) ? pricing.mode : "flat",
+    baseCp: Math.max(0, Math.floor(Number(pricing?.baseCp ?? 0)) || 0),
+    percent: Math.max(0, Number(pricing?.percent ?? 0) || 0),
+  };
+}
 
 /** Read all services on a merchant. Always returns an array. */
 export function getMerchantServices(actor) {
@@ -308,6 +327,8 @@ export async function addMerchantService(actor, service) {
     level: Math.max(0, Math.floor(Number(service.level ?? 0)) || 0),
     rarity: ["common","uncommon","rare","unique"].includes(service.rarity) ? service.rarity : "common",
     img: String(service.img ?? "icons/svg/book.svg"),
+    hidden: !!service.hidden,
+    pricing: normalizeServicePricing(service.pricing),
   };
   list.push(s);
   await writeMerchantServices(actor, list);
@@ -321,6 +342,23 @@ export async function updateMerchantService(actor, id, patch) {
   if (idx < 0) return;
   list[idx] = { ...list[idx], ...patch, id };
   await writeMerchantServices(actor, list);
+}
+
+/** Show or hide a single service. Returns the new hidden state, or null. */
+export async function setMerchantServiceHidden(actor, id, hidden) {
+  if (!actor || !id) return null;
+  const list = getMerchantServices(actor);
+  const idx = list.findIndex(s => s.id === id);
+  if (idx < 0) return null;
+  list[idx] = { ...list[idx], hidden: !!hidden };
+  await writeMerchantServices(actor, list);
+  return !!hidden;
+}
+
+/** Services a given user may see: everything for a GM, the visible ones otherwise. */
+export function getVisibleMerchantServices(actor, { isGM = false } = {}) {
+  const all = getMerchantServices(actor);
+  return isGM ? all : all.filter(s => !s.hidden);
 }
 
 export async function removeMerchantService(actor, id) {

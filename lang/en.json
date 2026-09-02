@@ -54,11 +54,9 @@
   "PF2E_CINEMATIC_MERCHANT.window.editPriceFor": "Set price override for {item}",
   "PF2E_CINEMATIC_MERCHANT.window.savePrice": "Save",
   "PF2E_CINEMATIC_MERCHANT.window.priceOverridden": "Custom price set by GM",
-
   "PF2E_CINEMATIC_MERCHANT.filter.search": "Search by name…",
   "PF2E_CINEMATIC_MERCHANT.filter.levelMin": "Lvl ≥",
   "PF2E_CINEMATIC_MERCHANT.filter.levelMax": "Lvl ≤",
-
   "PF2E_CINEMATIC_MERCHANT.cat.all": "All categories",
   "PF2E_CINEMATIC_MERCHANT.cat.weapon": "Weapons",
   "PF2E_CINEMATIC_MERCHANT.cat.armor": "Armor",
@@ -71,7 +69,6 @@
   "PF2E_CINEMATIC_MERCHANT.cat.kit": "Kits",
   "PF2E_CINEMATIC_MERCHANT.cat.wishlist": "Wishlist",
   "PF2E_CINEMATIC_MERCHANT.cat.services": "Services",
-
   "PF2E_CINEMATIC_MERCHANT.service.add": "Add service",
   "PF2E_CINEMATIC_MERCHANT.service.edit": "Edit service",
   "PF2E_CINEMATIC_MERCHANT.service.delete": "Remove service",
@@ -126,13 +123,11 @@
   "PF2E_CINEMATIC_MERCHANT.service.preset.bulkAddBtn": "Add selected",
   "PF2E_CINEMATIC_MERCHANT.service.preset.applyOneNoSel": "Please select at least one preset.",
   "PF2E_CINEMATIC_MERCHANT.service.preset.applyOneTooMany": "\"Use in form\" only works with a single selection. Use \"Add selected\" for multiple.",
-
   "PF2E_CINEMATIC_MERCHANT.rarity.all": "Any rarity",
   "PF2E_CINEMATIC_MERCHANT.rarity.common": "Common",
   "PF2E_CINEMATIC_MERCHANT.rarity.uncommon": "Uncommon",
   "PF2E_CINEMATIC_MERCHANT.rarity.rare": "Rare",
   "PF2E_CINEMATIC_MERCHANT.rarity.unique": "Unique",
-
   "PF2E_CINEMATIC_MERCHANT.tile.link": "Link to merchant",
   "PF2E_CINEMATIC_MERCHANT.tile.relink": "Change linked merchant",
   "PF2E_CINEMATIC_MERCHANT.tile.unlink": "— No merchant —",
@@ -155,16 +150,13 @@
   "PF2E_CINEMATIC_MERCHANT.picker.qtyApplyAll": "Apply to all visible items",
   "PF2E_CINEMATIC_MERCHANT.tile.linkCancel": "Cancel",
   "PF2E_CINEMATIC_MERCHANT.tile.noLootActors": "No Loot actors found. Create one in the Actors directory first.",
-
   "PF2E_CINEMATIC_MERCHANT.sell.confirmTitle": "Sell to merchant?",
   "PF2E_CINEMATIC_MERCHANT.sell.confirm": "Sell {item} to the merchant for {price}? ({rate}% of value)",
-
   "PF2E_CINEMATIC_MERCHANT.chat.bought": "bought",
   "PF2E_CINEMATIC_MERCHANT.chat.sold": "sold",
   "PF2E_CINEMATIC_MERCHANT.chat.from": "from",
   "PF2E_CINEMATIC_MERCHANT.chat.to": "to",
   "PF2E_CINEMATIC_MERCHANT.chat.for": "for",
-
   "PF2E_CINEMATIC_MERCHANT.warn.actorMissing": "Linked merchant actor not found.",
   "PF2E_CINEMATIC_MERCHANT.warn.noViewerActor": "No owned character found.",
   "PF2E_CINEMATIC_MERCHANT.warn.notEnoughGold": "Not enough coins.",
@@ -178,7 +170,6 @@
   "PF2E_CINEMATIC_MERCHANT.qtyPrompt.howMany": "Quantity",
   "PF2E_CINEMATIC_MERCHANT.qtyPrompt.inStock": "In stock: {n}",
   "PF2E_CINEMATIC_MERCHANT.qtyPrompt.confirm": "Buy",
-
   "PF2E_CINEMATIC_MERCHANT.toast.bought": "Purchase complete",
   "PF2E_CINEMATIC_MERCHANT.toast.sold": "Sale complete",
   "PF2E_CINEMATIC_MERCHANT.toast.checkout": "Checkout complete",
@@ -205,7 +196,6 @@
   "PF2E_CINEMATIC_MERCHANT.detail.consumableType": "Type",
   "PF2E_CINEMATIC_MERCHANT.detail.traitNoDesc": "No description available for this trait.",
   "PF2E_CINEMATIC_MERCHANT.window.backToCategories": "Back to categories",
-
   "PF2E_CINEMATIC_MERCHANT.gm.importBtn": "Import from Compendium",
   "PF2E_CINEMATIC_MERCHANT.gm.clearBtn": "Clear All",
   "PF2E_CINEMATIC_MERCHANT.gm.clearTitle": "Clear merchant inventory?",
@@ -213,7 +203,6 @@
   "PF2E_CINEMATIC_MERCHANT.gm.cleared": "Removed {count} items from the merchant.",
   "PF2E_CINEMATIC_MERCHANT.gm.clearFailed": "Failed to clear inventory — see console.",
   "PF2E_CINEMATIC_MERCHANT.gm.alreadyEmpty": "Merchant inventory is already empty.",
-
   "PF2E_CINEMATIC_MERCHANT.picker.title": "Import items into {actor}",
   "PF2E_CINEMATIC_MERCHANT.picker.loading": "Loading compendium indexes…",
   "PF2E_CINEMATIC_MERCHANT.picker.empty": "No items match your filters.",
@@ -229,24 +218,20 @@
   "PF2E_CINEMATIC_MERCHANT.picker.imported": "Imported {count} items into {actor}.",
   "PF2E_CINEMATIC_MERCHANT.picker.importFailed": "Import failed — see console.",
   "PF2E_CINEMATIC_MERCHANT.picker.noneResolved": "No items could be resolved from compendium.",
-
   "PF2E_CINEMATIC_MERCHANT.window.qtyHint": "Quantity to buy",
   "PF2E_CINEMATIC_MERCHANT.window.compareToggle": "Add to comparison",
   "PF2E_CINEMATIC_MERCHANT.window.compareSelected": "Selected for comparison:",
   "PF2E_CINEMATIC_MERCHANT.window.compareOpen": "Compare",
   "PF2E_CINEMATIC_MERCHANT.window.compareClear": "Clear",
-
   "PF2E_CINEMATIC_MERCHANT.settings.greetingSounds": "Greeting sounds",
   "PF2E_CINEMATIC_MERCHANT.settings.greetingSoundsHint": "When this merchant is opened, one of these sounds plays at random. Add multiple — one is picked each time.",
   "PF2E_CINEMATIC_MERCHANT.settings.greetingSoundsAdd": "Add audio file…",
   "PF2E_CINEMATIC_MERCHANT.settings.greetingSoundsEmpty": "No sounds yet — add at least one audio file.",
   "PF2E_CINEMATIC_MERCHANT.settings.greetingSoundsPlay": "Preview",
   "PF2E_CINEMATIC_MERCHANT.settings.greetingSoundsRemove": "Remove",
-
   "PF2E_CINEMATIC_MERCHANT.log.summary": "Merchant transactions",
   "PF2E_CINEMATIC_MERCHANT.log.session": "{viewer} at {merchant}",
   "PF2E_CINEMATIC_MERCHANT.log.net": "Net",
-
   "PF2E_CINEMATIC_MERCHANT.compare.title": "Item comparison",
   "PF2E_CINEMATIC_MERCHANT.compare.clearAll": "Clear all",
   "PF2E_CINEMATIC_MERCHANT.compare.removeItem": "Remove from comparison",
@@ -255,7 +240,6 @@
   "PF2E_CINEMATIC_MERCHANT.compare.rarity": "Rarity",
   "PF2E_CINEMATIC_MERCHANT.compare.stock": "In stock",
   "PF2E_CINEMATIC_MERCHANT.compare.traits": "Traits",
-
   "PF2E_CINEMATIC_MERCHANT.window.wishlistToggle": "Add to wishlist",
   "PF2E_CINEMATIC_MERCHANT.window.cartAdd": "Add to cart",
   "PF2E_CINEMATIC_MERCHANT.window.ownedTooltip": "You already own this ({qty}× in your inventory).",
@@ -267,7 +251,6 @@
   "PF2E_CINEMATIC_MERCHANT.filter.wishlist": "Wishlist only",
   "PF2E_CINEMATIC_MERCHANT.filter.reset": "Reset filters",
   "PF2E_CINEMATIC_MERCHANT.filter.resetTooltip": "Resets search, rarity, level, sort and every advanced filter to default (the current category is kept).",
-
   "PF2E_CINEMATIC_MERCHANT.cart.title": "Shopping cart",
   "PF2E_CINEMATIC_MERCHANT.cart.empty": "Your cart is empty.",
   "PF2E_CINEMATIC_MERCHANT.cart.each": "each",
@@ -275,9 +258,7 @@
   "PF2E_CINEMATIC_MERCHANT.cart.checkout": "Checkout",
   "PF2E_CINEMATIC_MERCHANT.cart.clear": "Clear",
   "PF2E_CINEMATIC_MERCHANT.cart.removeItem": "Remove",
-
   "PF2E_CINEMATIC_MERCHANT.gm.randomBtn": "Random Stock",
-
   "PF2E_CINEMATIC_MERCHANT.random.title": "Random stock for {actor}",
   "PF2E_CINEMATIC_MERCHANT.random.count": "How many items",
   "PF2E_CINEMATIC_MERCHANT.random.qtyMin": "Qty per item (min)",
@@ -302,7 +283,6 @@
   "PF2E_CINEMATIC_MERCHANT.random.loadClearing": "Clearing previous stock…",
   "PF2E_CINEMATIC_MERCHANT.random.loadCreating": "Placing items on the shelves… ({done}/{total})",
   "PF2E_CINEMATIC_MERCHANT.random.loadHint": "Just a moment — the vault is being sorted.",
-
   "PF2E_CINEMATIC_MERCHANT.settings.soundEnabled": "Enable merchant sound effects",
   "PF2E_CINEMATIC_MERCHANT.settings.soundEnabledHint": "Plays sounds when opening the shop, buying, or selling.",
   "PF2E_CINEMATIC_MERCHANT.settings.soundVolume": "Sound volume",
@@ -311,15 +291,12 @@
   "PF2E_CINEMATIC_MERCHANT.settings.soundBuy": "Sound: purchase",
   "PF2E_CINEMATIC_MERCHANT.settings.soundSell": "Sound: sale",
   "PF2E_CINEMATIC_MERCHANT.settings.soundVault": "Sound: vault deposit/withdraw",
-
   "PF2E_CINEMATIC_MERCHANT.settings.merchantPurse": "Merchant purse",
   "PF2E_CINEMATIC_MERCHANT.settings.merchantPurseHint": "Coins the merchant currently has on hand. Used to pay players when they sell items.",
-
   "PF2E_CINEMATIC_MERCHANT.window.vaultOpenBtn": "My Vault",
   "PF2E_CINEMATIC_MERCHANT.window.editQty": "Set quantity",
   "PF2E_CINEMATIC_MERCHANT.window.editQtyFor": "Set quantity for {item}",
   "PF2E_CINEMATIC_MERCHANT.window.editQtyHint": "Set the merchant's stock for this item. 0 removes it.",
-
   "PF2E_CINEMATIC_MERCHANT.vault.title": "{name}'s Vault",
   "PF2E_CINEMATIC_MERCHANT.vault.sub": "Private storage — items here travel with you across merchants.",
   "PF2E_CINEMATIC_MERCHANT.vault.depositTitle": "Deposit from inventory",
@@ -328,5 +305,36 @@
   "PF2E_CINEMATIC_MERCHANT.vault.withdrawBtn": "Withdraw",
   "PF2E_CINEMATIC_MERCHANT.vault.invEmpty": "No depositable items in your inventory.",
   "PF2E_CINEMATIC_MERCHANT.vault.vaultEmpty": "Your vault is empty.",
-  "PF2E_CINEMATIC_MERCHANT.vault.cannotVault": "This item type cannot be stored in the vault."
+  "PF2E_CINEMATIC_MERCHANT.vault.cannotVault": "This item type cannot be stored in the vault.",
+  "PF2E_CINEMATIC_MERCHANT": {
+    "service": {
+      "hide": "Hide from players",
+      "show": "Show to players",
+      "hiddenTag": "Hidden",
+      "hiddenNotice": "{name} is now hidden from players.",
+      "shownNotice": "{name} is now visible to players."
+    },
+    "pricing": {
+      "slot": {
+        "item": "Item to work on",
+        "rune": "Rune",
+        "target": "Weapon or armour"
+      },
+      "dropHint": "Drag an item here",
+      "needAll": "Drop the required items to see the price.",
+      "clear": "Clear",
+      "priceLabel": "Price",
+      "mode": {
+        "flat": "Fixed price",
+        "percentOfItem": "Percentage of the item",
+        "runeWork": "Rune work (priced off the rune)"
+      },
+      "field": {
+        "mode": "Pricing",
+        "percent": "Percent",
+        "baseCp": "Base fee (cp)"
+      },
+      "notAnItem": "That is not something the shop can price."
+    }
+  }
 }

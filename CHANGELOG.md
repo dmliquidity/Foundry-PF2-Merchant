@@ -2,6 +2,32 @@
 
 All notable changes are listed here. The version format follows [Semantic Versioning](https://semver.org/).
 
+## [0.1.18] — Hide services, and price them off what the customer brings
+
+- **Services can be hidden from players.** A new eye toggle on each service row
+  keeps it on the merchant but out of the players' list. That is how one shop
+  offers the same thing on different terms — a free consultation while the party
+  is in favour, the paid one waiting behind it if that changes — without
+  retyping the service. Hidden rows show dimmed to the GM with a tag; players
+  never receive them, the services tile hides itself when everything is hidden,
+  and the buy path refuses a hidden service from a non-GM even via a stale row.
+- **Services priced off the customer's own gear.** Each service now carries a
+  pricing mode:
+  - *Fixed price* — the original behaviour, unchanged.
+  - *Percentage of the item* — one drop slot. Repair at 10% of what is being
+    repaired.
+  - *Rune work* — two drop slots, priced off the rune. Transfer or etch at a
+    base fee plus a percentage of the rune's own price, with the target weapon
+    or armour dropped alongside so both parties can see the job.
+
+  The buyer drags the items onto the service in its detail window; the price and
+  a plain-language sum appear as soon as the priced slot is filled, and Pay stays
+  disabled until then. The transaction log and the receipt record what was
+  brought in, so "Etch a Rune (Runestone (Wedging) + +1 Longsword)" is what shows
+  up in the history rather than a bare service name.
+- Percentages round up. GM fields for mode, percent and base fee are in the
+  service editor.
+
 ## [0.1.17] — Fork housekeeping: source in git, manifest points here
 
 No gameplay changes. This release exists so the published module and this

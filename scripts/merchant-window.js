@@ -1,4 +1,11 @@
 import {
+  isDynamic,
+  slotsFor,
+  computeServicePriceCp,
+  explainPrice,
+  itemFromDrop,
+} from "./service-pricing.js";
+import {
   MODULE_ID,
   effectiveItemPriceCp,
   formatCopper,
@@ -39,6 +46,8 @@ import {
   addMerchantService,
   updateMerchantService,
   removeMerchantService,
+  setMerchantServiceHidden,
+  getVisibleMerchantServices,
   rollFaultyPurchase,
   postFaultyReport,
 } from "./merchant-store.js";
@@ -874,6 +883,8 @@ export class MerchantWindow {
     if (svcAdd) { e.stopPropagation(); this._handleServiceEdit(null); return; }
     const svcClear = e.target.closest("[data-action=service-clear-all]");
     if (svcClear) { e.stopPropagation(); this._handleServiceClearAll(); return; }
+    const svcVis = e.target.closest("[data-action=service-visibility]");
+    if (svcVis) { e.stopPropagation(); this._handleServiceVisibility(svcVis.dataset.serviceId); return; }
     const svcEdit = e.target.closest("[data-action=service-edit]");
     if (svcEdit) { e.stopPropagation(); this._handleServiceEdit(svcEdit.dataset.serviceId); return; }
     const svcDel = e.target.closest("[data-action=service-delete]");
@@ -1648,7 +1659,7 @@ export class MerchantWindow {
     if (this.refs.compareBar) this.refs.compareBar.hidden = true;
     this.refs.currentCat.textContent = game.i18n.localize("PF2E_CINEMATIC_MERCHANT.cat.services");
 
-    const services = getMerchantServices(this.actor);
+    const services = getVisibleMerchantServices(this.actor, { isGM: game.user.isGM });
     if (services.length === 0 && !game.user.isGM) {
       this.refs.itemList.innerHTML = "";
       this.refs.empty.hidden = false;
@@ -1698,12 +1709,15 @@ export class MerchantWindow {
         <button type="button" class="pf2e-cd-mer-qty-btn" data-action="service-qty-plus" data-service-id="${s.id}" aria-label="+">+</button>
       </div>
     ` : "";
+    const hideTitle = escapeHTML(game.i18n.localize(
+      s.hidden ? "PF2E_CINEMATIC_MERCHANT.service.show" : "PF2E_CINEMATIC_MERCHANT.service.hide"));
     const gmButtons = game.user.isGM ? `
+      <button type="button" class="pf2e-cd-mer-edit-price" data-action="service-visibility" data-service-id="${s.id}" title="${hideTitle}"><i class="fa-solid ${s.hidden ? "fa-eye-slash" : "fa-eye"}"></i></button>
       <button type="button" class="pf2e-cd-mer-edit-price" data-action="service-edit" data-service-id="${s.id}" title="${escapeHTML(game.i18n.localize("PF2E_CINEMATIC_MERCHANT.service.edit"))}"><i class="fa-solid fa-pen"></i></button>
       <button type="button" class="pf2e-cd-mer-delete" data-action="service-delete" data-service-id="${s.id}" title="${escapeHTML(game.i18n.localize("PF2E_CINEMATIC_MERCHANT.service.delete"))}"><i class="fa-solid fa-xmark"></i></button>
     ` : "";
     return `
-      <div class="pf2e-cd-mer-item pf2e-cd-mer-service-row rarity-${rarity}" data-service-id="${s.id}">
+      <div class="pf2e-cd-mer-item pf2e-cd-mer-service-row rarity-${rarity}${s.hidden ? " pf2e-cd-mer-service-hidden" : ""}" data-service-id="${s.id}">
         <img class="pf2e-cd-mer-item-img" src="${escapeHTML(s.img ?? "icons/svg/book.svg")}" alt="" />
         <div class="pf2e-cd-mer-item-main">
           <div class="pf2e-cd-mer-item-line1">
@@ -1714,6 +1728,7 @@ export class MerchantWindow {
             <span class="pf2e-cd-mer-item-tag pf2e-cd-mer-tag-cat">${escapeHTML(game.i18n.localize("PF2E_CINEMATIC_MERCHANT.cat.services"))}</span>
             <span class="pf2e-cd-mer-item-tag pf2e-cd-mer-tag-rarity rarity-${rarity}">${escapeHTML(localizeRarity(rarity))}</span>
             ${s.level > 0 ? `<span class="pf2e-cd-mer-item-tag pf2e-cd-mer-tag-level">L ${s.level}</span>` : ""}
+            ${s.hidden ? `<span class="pf2e-cd-mer-item-tag pf2e-cd-mer-tag-hidden"><i class="fa-solid fa-eye-slash"></i> ${escapeHTML(game.i18n.localize("PF2E_CINEMATIC_MERCHANT.service.hiddenTag"))}</span>` : ""}
           </div>
           ${s.description ? `<div class="pf2e-cd-mer-service-desc">${escapeHTML(s.description)}</div>` : ""}
         </div>
@@ -1728,6 +1743,97 @@ export class MerchantWindow {
     `;
   }
 
+
+  /** Drop targets and the running total for a service priced off the customer's gear. */
+  _renderPricingSlots(s) {
+    const slots = slotsFor(s).map(slot => `
+      <div class="pf2e-cd-mer-drop-slot" data-slot="${slot.key}">
+        <div class="pf2e-cd-mer-drop-label">${escapeHTML(game.i18n.localize(slot.labelKey))}</div>
+        <div class="pf2e-cd-mer-drop-target" data-role="drop" data-slot="${slot.key}">
+          <span class="pf2e-cd-mer-drop-hint">${escapeHTML(game.i18n.localize("PF2E_CINEMATIC_MERCHANT.pricing.dropHint"))}</span>
+        </div>
+        <button type="button" class="pf2e-cd-mer-drop-clear" data-role="clear" data-slot="${slot.key}" hidden>
+          ${escapeHTML(game.i18n.localize("PF2E_CINEMATIC_MERCHANT.pricing.clear"))}
+        </button>
+      </div>`).join("");
+    return `
+      <div class="pf2e-cd-mer-pricing">
+        <div class="pf2e-cd-mer-drop-slots">${slots}</div>
+        <div class="pf2e-cd-mer-pricing-total">
+          <span data-role="explain" class="pf2e-cd-mer-pricing-explain">${escapeHTML(game.i18n.localize("PF2E_CINEMATIC_MERCHANT.pricing.needAll"))}</span>
+          <span data-role="total" class="pf2e-cd-mer-pricing-amount">—</span>
+        </div>
+        <button type="button" class="pf2e-cd-mer-buy" data-role="pay" disabled>
+          <i class="fa-solid fa-handshake"></i> ${escapeHTML(game.i18n.localize("PF2E_CINEMATIC_MERCHANT.service.pay"))}
+        </button>
+      </div>`;
+  }
+
+  _wirePricingSlots(root, s) {
+    if (!root?.querySelector) return;
+    const dropped = {};
+    const payBtn = root.querySelector("[data-role=pay]");
+    const totalEl = root.querySelector("[data-role=total]");
+    const explainEl = root.querySelector("[data-role=explain]");
+    const required = slotsFor(s).map(x => x.key);
+
+    const refresh = () => {
+      const ready = required.every(k => dropped[k]);
+      const cp = ready ? computeServicePriceCp(s, dropped) : null;
+      totalEl.textContent = cp == null ? "—" : formatCopper(cp);
+      explainEl.textContent = ready
+        ? (explainPrice(s, dropped) ?? "")
+        : game.i18n.localize("PF2E_CINEMATIC_MERCHANT.pricing.needAll");
+      payBtn.disabled = cp == null;
+      payBtn.dataset.priceCp = cp ?? "";
+    };
+
+    for (const target of root.querySelectorAll("[data-role=drop]")) {
+      const key = target.dataset.slot;
+      target.addEventListener("dragover", ev => { ev.preventDefault(); target.classList.add("is-over"); });
+      target.addEventListener("dragleave", () => target.classList.remove("is-over"));
+      target.addEventListener("drop", async ev => {
+        ev.preventDefault();
+        target.classList.remove("is-over");
+        const item = await itemFromDrop(ev.dataTransfer);
+        if (!item) {
+          ui.notifications?.warn(game.i18n.localize("PF2E_CINEMATIC_MERCHANT.pricing.notAnItem"));
+          return;
+        }
+        dropped[key] = item;
+        target.innerHTML = `<img src="${escapeHTML(item.img)}" alt="" /><span>${escapeHTML(item.name)}</span>`;
+        const clear = root.querySelector(`[data-role=clear][data-slot="${key}"]`);
+        if (clear) clear.hidden = false;
+        refresh();
+      });
+    }
+
+    for (const btn of root.querySelectorAll("[data-role=clear]")) {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.slot;
+        delete dropped[key];
+        const target = root.querySelector(`[data-role=drop][data-slot="${key}"]`);
+        if (target) target.innerHTML = `<span class="pf2e-cd-mer-drop-hint">${escapeHTML(game.i18n.localize("PF2E_CINEMATIC_MERCHANT.pricing.dropHint"))}</span>`;
+        btn.hidden = true;
+        refresh();
+      });
+    }
+
+    payBtn.addEventListener("click", () => {
+      const cp = Number(payBtn.dataset.priceCp);
+      if (!Number.isFinite(cp)) return;
+      payBtn.disabled = true;
+      this._handleBuyService(s.id, 1, { priceCpOverride: cp, note: this._describeDrops(dropped) });
+    });
+
+    refresh();
+  }
+
+  _describeDrops(dropped) {
+    const names = Object.values(dropped).map(i => i?.name).filter(Boolean);
+    return names.length ? names.join(" + ") : null;
+  }
+
   async _showServiceDetails(serviceId) {
     if (!this.actor) return;
     const services = getMerchantServices(this.actor);
@@ -1737,8 +1843,12 @@ export class MerchantWindow {
     if (!DialogV2) return;
     const rarity = s.rarity ?? "common";
     const canBuy = !!this.viewer;
+    const dynamic = isDynamic(s);
     const buttons = [];
-    if (canBuy) {
+    // A dynamic service cannot name its price until the customer has dropped
+    // their gear in, so its Pay button lives in the content and is wired up on
+    // render instead of sitting in the dialog footer.
+    if (canBuy && !dynamic) {
       buttons.push({
         action: "buy",
         label: `${game.i18n.localize("PF2E_CINEMATIC_MERCHANT.service.pay")} — ${formatCopper(Math.max(0, s.priceCp ?? 0))}`,
@@ -1769,24 +1879,34 @@ export class MerchantWindow {
           </div>
         </div>
         ${desc ? `<div class="pf2e-cd-mer-service-detail-desc">${escapeHTML(desc).replace(/\n/g, "<br/>")}</div>` : ""}
+        ${dynamic && canBuy ? this._renderPricingSlots(s) : ""}
       </div>
     `;
     await DialogV2.wait({
       window: { title: s.name },
       classes: ["pf2e-cd-mer-dialog", "pf2e-cd-mer-service-detail-dialog"],
       content,
+      render: (_ev, dialog) => {
+        if (dynamic && canBuy) this._wirePricingSlots(dialog.element ?? dialog, s);
+      },
       buttons,
     }).catch(() => {});
   }
 
-  async _handleBuyService(serviceId, requestedQty = null) {
+  async _handleBuyService(serviceId, requestedQty = null, opts = {}) {
     if (!this.viewer || !this.actor) return;
     const services = getMerchantServices(this.actor);
     const s = services.find(x => x.id === serviceId);
     if (!s) return;
+    if (s.hidden && !game.user.isGM) return;   // stale row, or a poked socket
     const buyQty = requestedQty != null ? this._coerceServiceQty(requestedQty) : this._readServiceQty(serviceId);
-    const unitCp = Math.max(0, Number(s.priceCp ?? 0) || 0);
-    const priceCp = unitCp * buyQty;
+    // A dynamic service arrives with its price already worked out from the
+    // items the customer dropped in; a flat one multiplies out as before.
+    const override = Number(opts.priceCpOverride);
+    const unitCp = Number.isFinite(override) && override >= 0
+      ? override
+      : Math.max(0, Number(s.priceCp ?? 0) || 0);
+    const priceCp = Number.isFinite(override) ? unitCp : unitCp * buyQty;
     if (priceCp > 0) {
       const buyerCp = priceToCopper({ value: readActorCoins(this.viewer) });
       if (buyerCp < priceCp) {
@@ -1799,10 +1919,12 @@ export class MerchantWindow {
         await deductCoins(this.viewer, priceCp);
         await addCoins(this.actor, priceCp);
       }
-      this._logTransaction("buy", s.name, buyQty, priceCp, { img: s.img, session: false, postChat: true });
+      const label = opts.note ? `${s.name} (${opts.note})` : s.name;
+      this._logTransaction("buy", label, buyQty, priceCp, { img: s.img, session: false, postChat: true });
       playBuy();
       this._showTransactionPopup({
-        kind: "buy", name: s.name, img: s.img, qty: buyQty, price: formatCopper(priceCp),
+        kind: "buy", name: opts.note ? `${s.name} — ${opts.note}` : s.name,
+        img: s.img, qty: buyQty, price: formatCopper(priceCp),
       });
     } catch (err) {
       console.warn(`${MODULE_ID} | service purchase failed:`, err);
@@ -1872,6 +1994,21 @@ export class MerchantWindow {
                 <label><input type="number" name="svc-sp" min="0" value="${coins.sp}" /><b>sp</b></label>
                 <label><input type="number" name="svc-cp" min="0" value="${coins.cp}" /><b>cp</b></label>
               </div>
+            </div>
+            <div class="pf2e-cd-mer-svc-field">
+              <span>${game.i18n.localize("PF2E_CINEMATIC_MERCHANT.pricing.field.mode")}</span>
+              <select name="svc-pricing-mode">
+                ${["flat", "percentOfItem", "runeWork"].map(m => `
+                  <option value="${m}"${(existing?.pricing?.mode ?? "flat") === m ? " selected" : ""}>${escapeHTML(game.i18n.localize(`PF2E_CINEMATIC_MERCHANT.pricing.mode.${m}`))}</option>`).join("")}
+              </select>
+            </div>
+            <div class="pf2e-cd-mer-svc-field">
+              <span>${game.i18n.localize("PF2E_CINEMATIC_MERCHANT.pricing.field.percent")}</span>
+              <input type="number" name="svc-pricing-percent" min="0" max="500" step="1" value="${existing?.pricing?.percent ?? 0}" />
+            </div>
+            <div class="pf2e-cd-mer-svc-field">
+              <span>${game.i18n.localize("PF2E_CINEMATIC_MERCHANT.pricing.field.baseCp")}</span>
+              <input type="number" name="svc-pricing-base" min="0" step="1" value="${existing?.pricing?.baseCp ?? 0}" />
             </div>
           </div>
         </form>
@@ -1952,10 +2089,15 @@ export class MerchantWindow {
           const sp = Number(root?.querySelector("[name=svc-sp]")?.value ?? 0);
           const cp = Number(root?.querySelector("[name=svc-cp]")?.value ?? 0);
           const priceCp = pp * 1000 + gp * 100 + sp * 10 + cp;
+          const pricing = {
+            mode: String(root?.querySelector("[name=svc-pricing-mode]")?.value ?? "flat"),
+            percent: Number(root?.querySelector("[name=svc-pricing-percent]")?.value ?? 0) || 0,
+            baseCp: Number(root?.querySelector("[name=svc-pricing-base]")?.value ?? 0) || 0,
+          };
           if (existing) {
-            await updateMerchantService(this.actor, existing.id, { name, description: desc, priceCp, level, rarity, img });
+            await updateMerchantService(this.actor, existing.id, { name, description: desc, priceCp, level, rarity, img, pricing });
           } else {
-            await addMerchantService(this.actor, { name, description: desc, priceCp, level, rarity, img });
+            await addMerchantService(this.actor, { name, description: desc, priceCp, level, rarity, img, pricing });
           }
           this._renderItems();
         },
@@ -2084,7 +2226,9 @@ export class MerchantWindow {
                     </div>
                     <div class="pf2e-cd-mer-svc-pb-item-row2">${sc}${desc}</div>
                   </div>
-                </label>
+                
+              </div>
+            </label>
               </li>
             `;
           }).join("");
@@ -2287,6 +2431,18 @@ export class MerchantWindow {
     return date.toLocaleDateString();
   }
 
+  async _handleServiceVisibility(serviceId) {
+    if (!game.user.isGM || !this.actor) return;
+    const s = getMerchantServices(this.actor).find(x => x.id === serviceId);
+    if (!s) return;
+    const nowHidden = await setMerchantServiceHidden(this.actor, serviceId, !s.hidden);
+    if (nowHidden === null) return;
+    ui.notifications?.info(game.i18n.format(
+      nowHidden ? "PF2E_CINEMATIC_MERCHANT.service.hiddenNotice"
+                : "PF2E_CINEMATIC_MERCHANT.service.shownNotice", { name: s.name }));
+    this._renderItems();
+  }
+
   async _handleServiceDelete(serviceId) {
     if (!game.user.isGM || !this.actor) return;
     const services = getMerchantServices(this.actor);
@@ -2326,8 +2482,9 @@ export class MerchantWindow {
     }
 
     // Services tile (visible whenever the merchant has services configured,
-    // or always for the GM so they can add the first one).
-    const services = getMerchantServices(this.actor);
+    // or always for the GM so they can add the first one). Players count only
+    // the ones they are allowed to see, so an all-hidden shop shows no tile.
+    const services = getVisibleMerchantServices(this.actor, { isGM: game.user.isGM });
     let servicesTile = "";
     if (services.length > 0 || game.user.isGM) {
       servicesTile = `
