@@ -337,5 +337,6 @@
   "PF2E_CINEMATIC_MERCHANT.rune.alreadyFundamental": "That item already has {key} {value} or better.",
   "PF2E_CINEMATIC_MERCHANT.rune.etchedRecorded": "{rune} etched onto {target}. This world's Pathfinder system does not carry that rune, so its rules have been written onto the item instead — apply them by hand.",
   "PF2E_CINEMATIC_MERCHANT.rune.effectAdded": "An effect for {rune} was added to your character.",
-  "PF2E_CINEMATIC_MERCHANT.rune.notARune": "{name} is not a rune the shop can etch."
+  "PF2E_CINEMATIC_MERCHANT.rune.notARune": "{name} is not a rune the shop can etch.",
+  "PF2E_CINEMATIC_MERCHANT.pricing.gmPreview": "Players drop their items here. As GM you have no buyer, so these are shown for checking only."
 }

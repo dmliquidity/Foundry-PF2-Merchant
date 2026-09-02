@@ -5789,3 +5789,23 @@ dialog.pf2e-cd-mer-dialog select:focus {
 }
 .pf2e-cd-mer-pricing-explain { font-size: 0.85em; opacity: 0.7; }
 .pf2e-cd-mer-pricing-amount { font-size: 1.15em; font-weight: 600; }
+
+/* GM preview of a dynamic service: same layout, visibly inert. */
+.pf2e-cd-mer-pricing.is-preview { opacity: 0.7; }
+.pf2e-cd-mer-pricing.is-preview .pf2e-cd-mer-drop-target { border-style: dotted; }
+.pf2e-cd-mer-pricing-gmnote {
+  margin: 0 0 0.5rem; font-size: 0.85em; font-style: italic; opacity: 0.75;
+}
+
+/* Slots rendered inline on a service row rather than in a dialog. */
+.pf2e-cd-mer-service-row .pf2e-cd-mer-pricing {
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid rgba(0, 0, 0, 0.12);
+}
+.pf2e-cd-mer-service-row .pf2e-cd-mer-drop-slots { gap: 0.5rem; }
+.pf2e-cd-mer-service-row .pf2e-cd-mer-drop-slot { flex: 1 1 8rem; min-width: 7rem; }
+.pf2e-cd-mer-service-row .pf2e-cd-mer-drop-target { min-height: 2.4rem; }
+.pf2e-cd-mer-service-row .pf2e-cd-mer-drop-target img { width: 1.5rem; height: 1.5rem; }
+.pf2e-cd-mer-service-row .pf2e-cd-mer-pricing-total { margin: 0.4rem 0 0.35rem; }
+.pf2e-cd-mer-service-row .pf2e-cd-mer-pricing .pf2e-cd-mer-buy { width: 100%; }

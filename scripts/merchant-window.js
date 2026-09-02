@@ -1686,6 +1686,16 @@ export class MerchantWindow {
 
     const rows = services.map(s => this._renderServiceRow(s)).join("");
     this.refs.itemList.innerHTML = gmToolbar + rows;
+
+    // Dynamic services keep their drop slots on the row itself, so the whole
+    // job is one gesture: drag in, read the price, pay. Each row is wired in
+    // its own scope so the slots of one service cannot see another's.
+    if (this.viewer) {
+      for (const svc of services.filter(x => isDynamic(x))) {
+        const row = this.refs.itemList.querySelector(`.pf2e-cd-mer-service-row[data-service-id="${svc.id}"]`);
+        if (row) this._wirePricingSlots(row, svc);
+      }
+    }
   }
 
   async _handleServiceClearAll() {
@@ -1706,7 +1716,8 @@ export class MerchantWindow {
     const canBuy = !!this.viewer;
     const buyDisabled = canBuy ? "" : "disabled";
     const rarity = s.rarity ?? "common";
-    const qtyControl = canBuy ? `
+    const dynamic = isDynamic(s);
+    const qtyControl = canBuy && !dynamic ? `
       <div class="pf2e-cd-mer-qty pf2e-cd-mer-service-qty" title="${escapeHTML(game.i18n.localize("PF2E_CINEMATIC_MERCHANT.qtyPrompt.howMany"))}">
         <button type="button" class="pf2e-cd-mer-qty-btn" data-action="service-qty-minus" data-service-id="${s.id}" aria-label="-">-</button>
         <input type="number" class="pf2e-cd-mer-qty-input" data-role="service-qty-input" data-service-id="${s.id}" min="1" max="99" step="1" value="1" />
@@ -1735,13 +1746,15 @@ export class MerchantWindow {
             ${s.hidden ? `<span class="pf2e-cd-mer-item-tag pf2e-cd-mer-tag-hidden"><i class="fa-solid fa-eye-slash"></i> ${escapeHTML(game.i18n.localize("PF2E_CINEMATIC_MERCHANT.service.hiddenTag"))}</span>` : ""}
           </div>
           ${s.description ? `<div class="pf2e-cd-mer-service-desc">${escapeHTML(s.description)}</div>` : ""}
+          ${dynamic ? this._renderPricingSlots(s, canBuy) : ""}
         </div>
         <div class="pf2e-cd-mer-item-actions">
           ${gmButtons}
           ${qtyControl}
+          ${dynamic ? "" : `
           <button type="button" class="pf2e-cd-mer-buy" data-action="service-buy" data-service-id="${s.id}" ${buyDisabled}>
             <i class="fa-solid fa-handshake"></i> ${game.i18n.localize("PF2E_CINEMATIC_MERCHANT.service.pay")}
-          </button>
+          </button>`}
         </div>
       </div>
     `;
@@ -1749,7 +1762,7 @@ export class MerchantWindow {
 
 
   /** Drop targets and the running total for a service priced off the customer's gear. */
-  _renderPricingSlots(s) {
+  _renderPricingSlots(s, canBuy = true) {
     const slots = slotsFor(s).map(slot => `
       <div class="pf2e-cd-mer-drop-slot" data-slot="${slot.key}">
         <div class="pf2e-cd-mer-drop-label">${escapeHTML(game.i18n.localize(slot.labelKey))}</div>
@@ -1760,8 +1773,13 @@ export class MerchantWindow {
           ${escapeHTML(game.i18n.localize("PF2E_CINEMATIC_MERCHANT.pricing.clear"))}
         </button>
       </div>`).join("");
+    const gmNote = canBuy ? "" : `
+      <p class="pf2e-cd-mer-pricing-gmnote">
+        ${escapeHTML(game.i18n.localize("PF2E_CINEMATIC_MERCHANT.pricing.gmPreview"))}
+      </p>`;
     return `
-      <div class="pf2e-cd-mer-pricing">
+      <div class="pf2e-cd-mer-pricing${canBuy ? "" : " is-preview"}">
+        ${gmNote}
         <div class="pf2e-cd-mer-drop-slots">${slots}</div>
         <div class="pf2e-cd-mer-pricing-total">
           <span data-role="explain" class="pf2e-cd-mer-pricing-explain">${escapeHTML(game.i18n.localize("PF2E_CINEMATIC_MERCHANT.pricing.needAll"))}</span>
@@ -1935,16 +1953,12 @@ export class MerchantWindow {
           </div>
         </div>
         ${desc ? `<div class="pf2e-cd-mer-service-detail-desc">${escapeHTML(desc).replace(/\n/g, "<br/>")}</div>` : ""}
-        ${dynamic && canBuy ? this._renderPricingSlots(s) : ""}
       </div>
     `;
     await DialogV2.wait({
       window: { title: s.name },
       classes: ["pf2e-cd-mer-dialog", "pf2e-cd-mer-service-detail-dialog"],
       content,
-      render: (_ev, dialog) => {
-        if (dynamic && canBuy) this._wirePricingSlots(dialog.element ?? dialog, s);
-      },
       buttons,
     }).catch(() => {});
   }
