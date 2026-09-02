@@ -306,49 +306,35 @@
   "PF2E_CINEMATIC_MERCHANT.vault.invEmpty": "No depositable items in your inventory.",
   "PF2E_CINEMATIC_MERCHANT.vault.vaultEmpty": "Your vault is empty.",
   "PF2E_CINEMATIC_MERCHANT.vault.cannotVault": "This item type cannot be stored in the vault.",
-  "PF2E_CINEMATIC_MERCHANT": {
-    "service": {
-      "hide": "Hide from players",
-      "show": "Show to players",
-      "hiddenTag": "Hidden",
-      "hiddenNotice": "{name} is now hidden from players.",
-      "shownNotice": "{name} is now visible to players."
-    },
-    "pricing": {
-      "slot": {
-        "item": "Item to work on",
-        "rune": "Rune",
-        "target": "Weapon or armour"
-      },
-      "dropHint": "Drag an item here",
-      "needAll": "Drop the required items to see the price.",
-      "clear": "Clear",
-      "priceLabel": "Price",
-      "mode": {
-        "flat": "Fixed price",
-        "percentOfItem": "Percentage of the item",
-        "runeWork": "Rune work (priced off the rune)"
-      },
-      "field": {
-        "mode": "Pricing",
-        "percent": "Percent",
-        "baseCp": "Base fee (cp)"
-      },
-      "notAnItem": "That is not something the shop can price."
-    },
-    "rune": {
-      "needBoth": "Drop both the runestone and the item it is going onto.",
-      "badTarget": "A rune can only be etched onto a weapon, armour or a shield.",
-      "notYours": "{name} is not carried by you — the shop can only work on your own gear.",
-      "noRune": "{name} does not say which rune it carries.",
-      "unregistered": "This world's Pathfinder system does not know a rune called \"{slug}\", so it removed it again. Homebrew runes cannot be etched this way — see the module README.",
-      "already": "That item already bears the {slug} rune.",
-      "noSlots": "No free property rune slots — this item's potency allows {capacity}.",
-      "etched": "{rune} etched onto {target}. The runestone cracked and was destroyed.",
-      "noPotency": "That item has no potency rune, so it has no property rune slots yet.",
-      "alreadyFundamental": "That item already has {key} {value} or better.",
-      "etchedRecorded": "{rune} etched onto {target}. This world's Pathfinder system does not carry that rune, so its rules have been written onto the item instead — apply them by hand.",
-      "effectAdded": "An effect for {rune} was added to your character."
-    }
-  }
+  "PF2E_CINEMATIC_MERCHANT.service.hide": "Hide from players",
+  "PF2E_CINEMATIC_MERCHANT.service.show": "Show to players",
+  "PF2E_CINEMATIC_MERCHANT.service.hiddenTag": "Hidden",
+  "PF2E_CINEMATIC_MERCHANT.service.hiddenNotice": "{name} is now hidden from players.",
+  "PF2E_CINEMATIC_MERCHANT.service.shownNotice": "{name} is now visible to players.",
+  "PF2E_CINEMATIC_MERCHANT.pricing.slot.item": "Item to work on",
+  "PF2E_CINEMATIC_MERCHANT.pricing.slot.rune": "Rune",
+  "PF2E_CINEMATIC_MERCHANT.pricing.slot.target": "Weapon or armour",
+  "PF2E_CINEMATIC_MERCHANT.pricing.dropHint": "Drag an item here",
+  "PF2E_CINEMATIC_MERCHANT.pricing.needAll": "Drop the required items to see the price.",
+  "PF2E_CINEMATIC_MERCHANT.pricing.clear": "Clear",
+  "PF2E_CINEMATIC_MERCHANT.pricing.priceLabel": "Price",
+  "PF2E_CINEMATIC_MERCHANT.pricing.mode.flat": "Fixed price",
+  "PF2E_CINEMATIC_MERCHANT.pricing.mode.percentOfItem": "Percentage of the item",
+  "PF2E_CINEMATIC_MERCHANT.pricing.mode.runeWork": "Rune work (priced off the rune)",
+  "PF2E_CINEMATIC_MERCHANT.pricing.field.mode": "Pricing",
+  "PF2E_CINEMATIC_MERCHANT.pricing.field.percent": "Percent",
+  "PF2E_CINEMATIC_MERCHANT.pricing.field.baseCp": "Base fee (cp)",
+  "PF2E_CINEMATIC_MERCHANT.pricing.notAnItem": "That is not something the shop can price.",
+  "PF2E_CINEMATIC_MERCHANT.rune.needBoth": "Drop both the runestone and the item it is going onto.",
+  "PF2E_CINEMATIC_MERCHANT.rune.badTarget": "A rune can only be etched onto a weapon, armour or a shield.",
+  "PF2E_CINEMATIC_MERCHANT.rune.notYours": "{name} is not carried by you — the shop can only work on your own gear.",
+  "PF2E_CINEMATIC_MERCHANT.rune.noRune": "{name} does not say which rune it carries.",
+  "PF2E_CINEMATIC_MERCHANT.rune.unregistered": "This world's Pathfinder system does not know a rune called \"{slug}\", so it removed it again. Homebrew runes cannot be etched this way — see the module README.",
+  "PF2E_CINEMATIC_MERCHANT.rune.already": "That item already bears the {slug} rune.",
+  "PF2E_CINEMATIC_MERCHANT.rune.noSlots": "No free property rune slots — this item's potency allows {capacity}.",
+  "PF2E_CINEMATIC_MERCHANT.rune.etched": "{rune} etched onto {target}. The runestone cracked and was destroyed.",
+  "PF2E_CINEMATIC_MERCHANT.rune.noPotency": "That item has no potency rune, so it has no property rune slots yet.",
+  "PF2E_CINEMATIC_MERCHANT.rune.alreadyFundamental": "That item already has {key} {value} or better.",
+  "PF2E_CINEMATIC_MERCHANT.rune.etchedRecorded": "{rune} etched onto {target}. This world's Pathfinder system does not carry that rune, so its rules have been written onto the item instead — apply them by hand.",
+  "PF2E_CINEMATIC_MERCHANT.rune.effectAdded": "An effect for {rune} was added to your character."
 }
