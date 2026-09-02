@@ -336,5 +336,6 @@
   "PF2E_CINEMATIC_MERCHANT.rune.noPotency": "That item has no potency rune, so it has no property rune slots yet.",
   "PF2E_CINEMATIC_MERCHANT.rune.alreadyFundamental": "That item already has {key} {value} or better.",
   "PF2E_CINEMATIC_MERCHANT.rune.etchedRecorded": "{rune} etched onto {target}. This world's Pathfinder system does not carry that rune, so its rules have been written onto the item instead — apply them by hand.",
-  "PF2E_CINEMATIC_MERCHANT.rune.effectAdded": "An effect for {rune} was added to your character."
+  "PF2E_CINEMATIC_MERCHANT.rune.effectAdded": "An effect for {rune} was added to your character.",
+  "PF2E_CINEMATIC_MERCHANT.rune.notARune": "{name} is not a rune the shop can etch."
 }

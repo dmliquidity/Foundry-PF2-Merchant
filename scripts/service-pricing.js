@@ -112,15 +112,45 @@ export { MODULE_ID };
  * That needs no private API and survives system updates.
  */
 
-/** The rune a runestone carries: an explicit flag first, else its name. */
+/**
+ * The system's rune table keys are dromedary ("ghostTouch") while item slugs are
+ * kebab ("ghost-touch"). Anything derived from an item has to be converted.
+ */
+function toDromedary(text) {
+  return String(text ?? "").trim().split(/[-_\s]+/).filter(Boolean)
+    .map((w, i) => i === 0 ? w.toLowerCase() : w[0].toUpperCase() + w.slice(1).toLowerCase())
+    .join("");
+}
+
+/**
+ * The rune an item carries. Accepts either a loaded runestone —
+ * "Runestone (Ghost Touch)" — or a bare rune item straight off a shelf, since
+ * PF2e ships all 86 property runes as equipment in their own right and a shop
+ * may well sell those instead of wrapping them in stones.
+ */
+/**
+ * Is this item *claiming* to be a rune?
+ *
+ * Matters for the homebrew fallback. A loaded runestone or a flagged item is
+ * declaring itself, so if the system rejects its slug we record the rune as
+ * text instead. A bare item makes no such claim — it has to be accepted by the
+ * system to count, or a dropped Backpack would end up renaming a sword
+ * "Longsword (Backpack)".
+ */
+export function declaresItselfARune(stone) {
+  if (stone?.getFlag?.("dtd-pf2e", "rune") ?? stone?.flags?.["dtd-pf2e"]?.rune) return true;
+  if (/^\s*Runestone\s*\(/i.test(stone?.name ?? "")) return true;
+  return /<strong>\s*Rune\s*<\/strong>/i.test(String(stone?.system?.description?.value ?? ""));
+}
+
 export function runeSlugFromStone(stone) {
   const flagged = stone?.getFlag?.("dtd-pf2e", "rune") ?? stone?.flags?.["dtd-pf2e"]?.rune;
   if (flagged) return String(flagged);
-  const m = /^\s*Runestone\s*\(([^)]+)\)/i.exec(stone?.name ?? "");
-  if (!m) return null;
-  // "Greater Fire" -> "greaterFire", matching the system's dromedary slugs.
-  const words = m[1].trim().toLowerCase().split(/\s+/);
-  return words[0] + words.slice(1).map(w => w[0].toUpperCase() + w.slice(1)).join("");
+  const loaded = /^\s*Runestone\s*\((.+)\)\s*$/i.exec(stone?.name ?? "");
+  if (loaded) return toDromedary(loaded[1]);
+  // A bare rune item: prefer its slug, which is already canonical kebab.
+  const bare = stone?.system?.slug ?? stone?.name;
+  return bare ? toDromedary(bare) : null;
 }
 
 const GRADE = { "": 1, greater: 2, major: 3, true: 4 };
@@ -132,11 +162,13 @@ const GRADE = { "": 1, greater: 2, major: 3, true: 4 };
  * Returns { key: "potency"|"striking"|"resilient", value } or null.
  */
 export function fundamentalFromStone(stone) {
-  const m = /^\s*Runestone\s*\((.+)\)\s*$/i.exec(stone?.name ?? "");
-  if (!m) return null;
-  const label = m[1].trim();
+  const wrapped = /^\s*Runestone\s*\((.+)\)\s*$/i.exec(stone?.name ?? "");
+  const label = (wrapped ? wrapped[1] : String(stone?.name ?? "")).trim();
+  if (!label) return null;
 
-  const potency = /^\+(\d+)\s+(?:weapon|armor|armour)\s+potency$/i.exec(label);
+  // "+1 Weapon Potency" (runestone naming) and "Weapon Potency (+1)" (compendium).
+  const potency = /^\+(\d+)\s+(?:weapon|armor|armour)\s+potency$/i.exec(label)
+               ?? /^(?:weapon|armor|armour)\s+potency\s*\(\+(\d+)\)$/i.exec(label);
   if (potency) return { key: "potency", value: Number(potency[1]) };
 
   const graded = /^(greater|major|true)?\s*(striking|resilient)$/i.exec(label);
@@ -213,11 +245,16 @@ async function consumeStone(stone) {
 export async function etchRune(stone, target, slug, held, buyer) {
   const block = runeBlockFromStone(stone);
   const label = runeLabelFromStone(stone) ?? slug;
+  const claims = declaresItselfARune(stone);
 
   // Try the real thing first, and see whether PF2e keeps it.
   await target.update({ "system.runes.property": [...held, slug] });
   const mechanical = (target.system?.runes?.property ?? []).includes(slug);
   if (!mechanical) await target.update({ "system.runes.property": held });
+
+  // Rejected and never claimed to be a rune: this was just an item someone
+  // dragged in. Change nothing and let the caller say so.
+  if (!mechanical && !claims) return { rejected: true, label };
 
   let recorded = false;
   if (!mechanical && block) {
@@ -255,7 +292,7 @@ export async function etchRune(stone, target, slug, held, buyer) {
  */
 export function runeLabelFromStone(stone) {
   const m = /^\s*Runestone\s*\((.+)\)\s*$/i.exec(stone?.name ?? "");
-  return m ? m[1].trim() : null;
+  return m ? m[1].trim() : (stone?.name?.trim() || null);
 }
 
 /**
@@ -270,7 +307,7 @@ export function runeLabelFromStone(stone) {
 export function runeBlockFromStone(stone) {
   const html = String(stone?.system?.description?.value ?? "");
   const heading = html.search(/<strong>\s*Rune\s*<\/strong>/i);
-  if (heading < 0) return null;
+  if (heading < 0) return html.trim() ? { html: html.trim() } : null;
   const before = html.lastIndexOf("<hr>", heading);
   const start = before >= 0 ? before + 4 : heading;
   const block = html.slice(start).trim();

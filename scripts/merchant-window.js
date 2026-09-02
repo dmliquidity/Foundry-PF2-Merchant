@@ -1852,6 +1852,13 @@ export class MerchantWindow {
         // them. Only the outcome message differs.
         this._runeOutcome = await etchRune(
           dropped.rune, dropped.item, pre.slug, pre.held, this.viewer);
+        if (this._runeOutcome?.rejected) {
+          ui.notifications?.warn(game.i18n.format(
+            "PF2E_CINEMATIC_MERCHANT.rune.notARune", { name: dropped.rune.name }));
+          this._runeOutcome = null;
+          payBtn.disabled = false;
+          return;                                  // nothing altered, nothing charged
+        }
       }
 
       const paid = await this._handleBuyService(
