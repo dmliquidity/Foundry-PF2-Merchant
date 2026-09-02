@@ -2,7 +2,32 @@
 
 All notable changes are listed here. The version format follows [Semantic Versioning](https://semver.org/).
 
-## [0.1.18] — Hide services, and price them off what the customer brings
+## [0.1.19] — Etching actually etches
+
+Paying for rune work now does the work. The rune goes onto the weapon or armour
+and the runestone is destroyed — which is what the runestone's own rules text
+says happens: *"When a rune is transferred from the runestone to another object,
+the runestone cracks and is destroyed."*
+
+The rune is read from the stone: a `dtd-pf2e.rune` flag if one is set, otherwise
+parsed from the name, so `Runestone (Wedging)` yields `wedging`.
+
+Everything is checked **before** any coin changes hands, so a job that cannot be
+done costs nothing:
+
+- both slots filled, and the target is a weapon, armour or shield
+- both items belong to the buyer — a shop cannot alter gear it was only shown
+- the stone names a rune
+- **that rune is registered with the system.** Homebrew runes live in Settings →
+  PF2e → Homebrew Elements → Weapon Property Runes. An unregistered slug is
+  refused by name rather than written to the item, which would otherwise leave a
+  weapon carrying a rune nothing can resolve
+- the rune is not already on the item, and potency leaves a free slot
+
+Repairs and percentage-priced services are unaffected: they take payment and
+leave the item alone, as before.
+
+ — Hide services, and price them off what the customer brings
 
 - **Services can be hidden from players.** A new eye toggle on each service row
   keeps it on the merchant but out of the players' list. That is how one shop

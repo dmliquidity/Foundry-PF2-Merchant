@@ -1,4 +1,7 @@
 import {
+  servicePricing,
+  checkRuneWork,
+  applyRuneWork,
   isDynamic,
   slotsFor,
   computeServicePriceCp,
@@ -1819,11 +1822,36 @@ export class MerchantWindow {
       });
     }
 
-    payBtn.addEventListener("click", () => {
+    payBtn.addEventListener("click", async () => {
       const cp = Number(payBtn.dataset.priceCp);
       if (!Number.isFinite(cp)) return;
+
+      // Rune work is checked before any coin moves: a job that cannot be done
+      // should cost nothing, and must never leave a weapon carrying a rune the
+      // system cannot resolve.
+      const work = servicePricing(s).mode === "runeWork"
+        ? checkRuneWork(dropped.rune, dropped.item, this.viewer)
+        : { ok: true };
+      if (!work.ok) {
+        ui.notifications?.warn(work.reason);
+        return;
+      }
+
       payBtn.disabled = true;
-      this._handleBuyService(s.id, 1, { priceCpOverride: cp, note: this._describeDrops(dropped) });
+      const paid = await this._handleBuyService(
+        s.id, 1, { priceCpOverride: cp, note: this._describeDrops(dropped) });
+      if (paid === false) { payBtn.disabled = false; return; }
+
+      if (work.slug) {
+        try {
+          await applyRuneWork(dropped.rune, dropped.item, work.slug, work.held);
+          ui.notifications?.info(game.i18n.format("PF2E_CINEMATIC_MERCHANT.rune.etched",
+            { rune: work.slug, target: dropped.item.name }));
+        } catch (err) {
+          console.error(`${MODULE_ID} | etching failed after payment:`, err);
+          ui.notifications?.error(game.i18n.localize("PF2E_CINEMATIC_MERCHANT.warn.buyFailed"));
+        }
+      }
     });
 
     refresh();
@@ -1911,7 +1939,7 @@ export class MerchantWindow {
       const buyerCp = priceToCopper({ value: readActorCoins(this.viewer) });
       if (buyerCp < priceCp) {
         ui.notifications?.warn(game.i18n.localize("PF2E_CINEMATIC_MERCHANT.warn.notEnoughGold"));
-        return;
+        return false;
       }
     }
     try {
@@ -1926,9 +1954,11 @@ export class MerchantWindow {
         kind: "buy", name: opts.note ? `${s.name} — ${opts.note}` : s.name,
         img: s.img, qty: buyQty, price: formatCopper(priceCp),
       });
+      return true;
     } catch (err) {
       console.warn(`${MODULE_ID} | service purchase failed:`, err);
       ui.notifications?.error(game.i18n.localize("PF2E_CINEMATIC_MERCHANT.warn.buyFailed"));
+      return false;
     }
   }
 
