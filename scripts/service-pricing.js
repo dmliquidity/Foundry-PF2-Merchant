@@ -195,15 +195,111 @@ export function preflightRuneWork(stone, target, buyer) {
  * Etch the rune and destroy the stone. Returns true if the system kept the
  * rune; false (with the item restored) if it pruned it as unrecognised.
  */
-export async function tryEtchRune(stone, target, slug, held) {
-  await target.update({ "system.runes.property": [...held, slug] });
-  const kept = (target.system?.runes?.property ?? []).includes(slug);
-  if (!kept) {
-    await target.update({ "system.runes.property": held });   // leave it as we found it
-    return false;
-  }
+async function consumeStone(stone) {
   const qty = Number(stone.system?.quantity ?? 1);
   if (qty > 1) await stone.update({ "system.quantity": qty - 1 });
   else await stone.delete();
-  return true;
+}
+
+/**
+ * Do the job. Every rune renames the item; how it is carried depends on whether
+ * the system recognises it.
+ *
+ * Returns { mechanical, recorded, effect, label } describing what happened:
+ *   mechanical  the system accepted the slug and is running it
+ *   recorded    the rune's text was copied onto the item instead
+ *   effect      an Effect item was found and attached
+ */
+export async function etchRune(stone, target, slug, held, buyer) {
+  const block = runeBlockFromStone(stone);
+  const label = runeLabelFromStone(stone) ?? slug;
+
+  // Try the real thing first, and see whether PF2e keeps it.
+  await target.update({ "system.runes.property": [...held, slug] });
+  const mechanical = (target.system?.runes?.property ?? []).includes(slug);
+  if (!mechanical) await target.update({ "system.runes.property": held });
+
+  let recorded = false;
+  if (!mechanical && block) {
+    await appendRuneText(target, block, label);
+    recorded = true;
+  }
+
+  await renameForRune(target, label);
+
+  let effect = null;
+  const source = findRuneEffect(slug, label);
+  if (source && buyer) {
+    [effect] = await buyer.createEmbeddedDocuments("Item", [source.toObject()]);
+  }
+
+  await consumeStone(stone);
+  return { mechanical, recorded, effect: !!effect, label };
+}
+
+/* ------------------------------------------------- recording what was etched --
+ * Whatever the system does or does not understand, the weapon should say what
+ * is on it. Renaming happens for every rune, genuine or homebrew, because a
+ * player reading "Longsword (Wedging)" on their sheet is the point.
+ *
+ * Homebrew runes additionally get their text copied onto the weapon, since the
+ * system will not carry them: PF2e prunes property runes it does not recognise,
+ * and there is no rule element that can express "ignore 5 Hardness" anyway.
+ */
+
+/**
+ * The rune's display label, taken from the stone's own name rather than its
+ * description. "Runestone (Ghost Touch)" gives "Ghost Touch" — already
+ * canonical, correctly capitalised, and present even on stones whose
+ * description does not follow the usual layout.
+ */
+export function runeLabelFromStone(stone) {
+  const m = /^\s*Runestone\s*\((.+)\)\s*$/i.exec(stone?.name ?? "");
+  return m ? m[1].trim() : null;
+}
+
+/**
+ * The trailing rules block on a runestone, for copying onto the item. Four of
+ * the stones in the wild do not carry one, so this is best-effort: the rename
+ * does not depend on it.
+ */
+export function runeBlockFromStone(stone) {
+  const html = String(stone?.system?.description?.value ?? "");
+  const cut = html.lastIndexOf("<hr>");
+  if (cut < 0) return null;
+  const block = html.slice(cut + 4).trim();
+  if (!/<strong>\s*Rune\s*<\/strong>/i.test(block)) return null;
+  return { html: block };
+}
+
+/** "Longsword" -> "Longsword (Wedging)", once. */
+export async function renameForRune(target, label) {
+  if (!label) return;
+  const name = String(target.name ?? "");
+  if (name.toLowerCase().includes(label.toLowerCase())) return;
+  await target.update({ name: `${name} (${label})` });
+}
+
+/** Copy a homebrew rune's text onto the item, so the sheet carries the rules. */
+export async function appendRuneText(target, block, label) {
+  const current = String(target.system?.description?.value ?? "");
+  if (label && current.includes(`>${label}<`)) return;          // already recorded
+  await target.update({
+    "system.description.value": `${current}\n<hr>\n${block.html}`,
+  });
+}
+
+/**
+ * An Effect item for this rune, if the world has one — named "Effect: Rune
+ * (Label)" or carrying flags.dtd-pf2e.rune. Lets the runes whose mechanics PF2e
+ * *can* express carry real rule elements, while the rest stay as text.
+ */
+export function findRuneEffect(slug, label) {
+  const want = String(slug ?? "").toLowerCase();
+  const wantLabel = String(label ?? "").toLowerCase();
+  return game.items?.find(i =>
+    i.type === "effect" && (
+      String(i.getFlag?.("dtd-pf2e", "rune") ?? "").toLowerCase() === want ||
+      i.name.toLowerCase() === `effect: rune (${wantLabel})`
+    )) ?? null;
 }

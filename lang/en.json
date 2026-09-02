@@ -346,7 +346,9 @@
       "noSlots": "No free property rune slots — this item's potency allows {capacity}.",
       "etched": "{rune} etched onto {target}. The runestone cracked and was destroyed.",
       "noPotency": "That item has no potency rune, so it has no property rune slots yet.",
-      "alreadyFundamental": "That item already has {key} {value} or better."
+      "alreadyFundamental": "That item already has {key} {value} or better.",
+      "etchedRecorded": "{rune} etched onto {target}. This world's Pathfinder system does not carry that rune, so its rules have been written onto the item instead — apply them by hand.",
+      "effectAdded": "An effect for {rune} was added to your character."
     }
   }
 }

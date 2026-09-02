@@ -1,7 +1,7 @@
 import {
   servicePricing,
   preflightRuneWork,
-  tryEtchRune,
+  etchRune,
   applyFundamental,
   isDynamic,
   slotsFor,
@@ -1847,13 +1847,11 @@ export class MerchantWindow {
         // Fundamentals go in their own field and are always recognised.
         await applyFundamental(dropped.rune, dropped.item, pre.fundamental);
       } else if (isRuneJob) {
-        const etched = await tryEtchRune(dropped.rune, dropped.item, pre.slug, pre.held);
-        if (!etched) {
-          ui.notifications?.error(game.i18n.format(
-            "PF2E_CINEMATIC_MERCHANT.rune.unregistered", { slug: pre.slug }));
-          payBtn.disabled = false;
-          return;                                   // nothing etched, nothing charged
-        }
+        // Homebrew runes are no longer a failure: the item is renamed and the
+        // rune's text copied onto it, which is how this table has always run
+        // them. Only the outcome message differs.
+        this._runeOutcome = await etchRune(
+          dropped.rune, dropped.item, pre.slug, pre.held, this.viewer);
       }
 
       const paid = await this._handleBuyService(
@@ -1861,9 +1859,19 @@ export class MerchantWindow {
       if (paid === false) { payBtn.disabled = false; return; }
 
       if (isRuneJob) {
-        ui.notifications?.info(game.i18n.format("PF2E_CINEMATIC_MERCHANT.rune.etched",
-          { rune: pre.fundamental ? `${pre.fundamental.key} ${pre.fundamental.value}` : pre.slug,
-            target: dropped.item.name }));
+        const o = this._runeOutcome;
+        const key = pre.fundamental ? "etched"
+                  : o?.mechanical ? "etched"
+                  : o?.recorded ? "etchedRecorded" : "etched";
+        ui.notifications?.info(game.i18n.format(`PF2E_CINEMATIC_MERCHANT.rune.${key}`, {
+          rune: pre.fundamental ? `${pre.fundamental.key} ${pre.fundamental.value}` : (o?.label ?? pre.slug),
+          target: dropped.item.name,
+        }));
+        if (o?.effect) {
+          ui.notifications?.info(game.i18n.format(
+            "PF2E_CINEMATIC_MERCHANT.rune.effectAdded", { rune: o.label }));
+        }
+        this._runeOutcome = null;
       }
     });
 
