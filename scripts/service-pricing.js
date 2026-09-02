@@ -259,17 +259,22 @@ export function runeLabelFromStone(stone) {
 }
 
 /**
- * The trailing rules block on a runestone, for copying onto the item. Four of
- * the stones in the wild do not carry one, so this is best-effort: the rename
- * does not depend on it.
+ * The rules block on a runestone, for copying onto the item.
+ *
+ * Anchored on the "Rune" heading rather than the last <hr>: stones with an
+ * Activate or Frequency line carry a second rule between the heading and the
+ * effect, so taking the final <hr> lands past the heading and finds nothing.
+ * Everything from the <hr> before the heading to the end of the description is
+ * the block, which keeps Activate, Frequency and Effect together.
  */
 export function runeBlockFromStone(stone) {
   const html = String(stone?.system?.description?.value ?? "");
-  const cut = html.lastIndexOf("<hr>");
-  if (cut < 0) return null;
-  const block = html.slice(cut + 4).trim();
-  if (!/<strong>\s*Rune\s*<\/strong>/i.test(block)) return null;
-  return { html: block };
+  const heading = html.search(/<strong>\s*Rune\s*<\/strong>/i);
+  if (heading < 0) return null;
+  const before = html.lastIndexOf("<hr>", heading);
+  const start = before >= 0 ? before + 4 : heading;
+  const block = html.slice(start).trim();
+  return block ? { html: block } : null;
 }
 
 /** "Longsword" -> "Longsword (Wedging)", once. */
