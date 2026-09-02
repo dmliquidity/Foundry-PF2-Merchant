@@ -99,13 +99,17 @@ export async function itemFromDrop(dataTransfer) {
 export { MODULE_ID };
 
 /* --------------------------------------------------------------- rune work --
- * Etching actually does the work: the rune goes onto the weapon and the stone
- * is destroyed, which is what the runestone's own rules text says happens.
+ * Etching does the work: the rune goes onto the item and the stone is
+ * destroyed, which is what the runestone's own rules text describes.
  *
- * The rune has to be one the PF2e system knows. Homebrew runes are registered
- * in Settings → PF2e → Homebrew Elements → Weapon Property Runes; a slug that
- * is not registered would leave the weapon carrying a rune nothing can resolve,
- * so this refuses the job instead and says why.
+ * The system's rune table (RUNE_DATA) is module-private — there is no
+ * CONFIG.PF2E.weaponPropertyRunes to check a slug against — and PF2e silently
+ * prunes any property rune it does not recognise on the next data prep. So a
+ * homebrew slug cannot be validated up front, and writing one blind would let
+ * the player watch their rune appear and then vanish.
+ *
+ * Instead: write it, read it back, and keep it only if the system kept it.
+ * That needs no private API and survives system updates.
  */
 
 /** The rune a runestone carries: an explicit flag first, else its name. */
@@ -113,43 +117,93 @@ export function runeSlugFromStone(stone) {
   const flagged = stone?.getFlag?.("dtd-pf2e", "rune") ?? stone?.flags?.["dtd-pf2e"]?.rune;
   if (flagged) return String(flagged);
   const m = /^\s*Runestone\s*\(([^)]+)\)/i.exec(stone?.name ?? "");
-  return m ? m[1].trim().toLowerCase().replace(/\s+/g, "-") : null;
+  if (!m) return null;
+  // "Greater Fire" -> "greaterFire", matching the system's dromedary slugs.
+  const words = m[1].trim().toLowerCase().split(/\s+/);
+  return words[0] + words.slice(1).map(w => w[0].toUpperCase() + w.slice(1)).join("");
 }
 
-function runeTable(target) {
-  return target?.type === "armor"
-    ? (CONFIG.PF2E?.armorPropertyRunes ?? {})
-    : (CONFIG.PF2E?.weaponPropertyRunes ?? {});
+const GRADE = { "": 1, greater: 2, major: 3, true: 4 };
+
+/**
+ * Fundamental runes are not property runes: potency and striking live in their
+ * own fields, and potency is what grants property slots at all. A shop that
+ * could not sell you a +1 would be a poor shop.
+ * Returns { key: "potency"|"striking"|"resilient", value } or null.
+ */
+export function fundamentalFromStone(stone) {
+  const m = /^\s*Runestone\s*\((.+)\)\s*$/i.exec(stone?.name ?? "");
+  if (!m) return null;
+  const label = m[1].trim();
+
+  const potency = /^\+(\d+)\s+(?:weapon|armor|armour)\s+potency$/i.exec(label);
+  if (potency) return { key: "potency", value: Number(potency[1]) };
+
+  const graded = /^(greater|major|true)?\s*(striking|resilient)$/i.exec(label);
+  if (graded) return { key: graded[2].toLowerCase(), value: GRADE[(graded[1] ?? "").toLowerCase()] ?? 1 };
+
+  return null;
+}
+
+/** Raise a fundamental rune on the item. Never lowers an existing one. */
+export async function applyFundamental(stone, target, fundamental) {
+  const current = Number(target.system?.runes?.[fundamental.key] ?? 0);
+  if (current >= fundamental.value) return false;
+  await target.update({ [`system.runes.${fundamental.key}`]: fundamental.value });
+  const qty = Number(stone.system?.quantity ?? 1);
+  if (qty > 1) await stone.update({ "system.quantity": qty - 1 });
+  else await stone.delete();
+  return true;
 }
 
 /**
- * Can this job be done? Returns { ok: true } or { ok: false, reason } with a
- * localised reason, checked *before* any coin changes hands.
+ * Everything that can be judged without touching the item. Returns
+ * { ok: true, slug, held } or { ok: false, reason }.
  */
-export function checkRuneWork(stone, target, buyer) {
+export function preflightRuneWork(stone, target, buyer) {
   const L = (k, d = {}) => game.i18n.format(`PF2E_CINEMATIC_MERCHANT.rune.${k}`, d);
   if (!stone || !target) return { ok: false, reason: L("needBoth") };
   if (!["weapon", "armor", "shield"].includes(target.type)) return { ok: false, reason: L("badTarget") };
   if (target.parent?.id !== buyer?.id) return { ok: false, reason: L("notYours", { name: target.name }) };
   if (stone.parent?.id !== buyer?.id) return { ok: false, reason: L("notYours", { name: stone.name }) };
 
+  const fundamental = fundamentalFromStone(stone);
+  if (fundamental) {
+    const current = Number(target.system?.runes?.[fundamental.key] ?? 0);
+    if (current >= fundamental.value) {
+      return { ok: false, reason: L("alreadyFundamental", { key: fundamental.key, value: current }) };
+    }
+    return { ok: true, fundamental };
+  }
+
   const slug = runeSlugFromStone(stone);
   if (!slug) return { ok: false, reason: L("noRune", { name: stone.name }) };
-  if (!(slug in runeTable(target))) return { ok: false, reason: L("unregistered", { slug }) };
 
   const runes = target.system?.runes ?? {};
   const held = [...(runes.property ?? [])];
   if (held.includes(slug)) return { ok: false, reason: L("already", { slug }) };
-  const capacity = Math.max(0, Number(runes.potency ?? 0));
-  if (held.length >= capacity) return { ok: false, reason: L("noSlots", { capacity }) };
 
+  // Property rune slots come from potency: a +0 weapon can hold none at all.
+  const capacity = Math.max(0, Number(runes.potency ?? 0));
+  if (held.length >= capacity) {
+    return { ok: false, reason: capacity === 0 ? L("noPotency") : L("noSlots", { capacity }) };
+  }
   return { ok: true, slug, held };
 }
 
-/** Etch the rune on and destroy the stone. Assumes checkRuneWork passed. */
-export async function applyRuneWork(stone, target, slug, held) {
+/**
+ * Etch the rune and destroy the stone. Returns true if the system kept the
+ * rune; false (with the item restored) if it pruned it as unrecognised.
+ */
+export async function tryEtchRune(stone, target, slug, held) {
   await target.update({ "system.runes.property": [...held, slug] });
+  const kept = (target.system?.runes?.property ?? []).includes(slug);
+  if (!kept) {
+    await target.update({ "system.runes.property": held });   // leave it as we found it
+    return false;
+  }
   const qty = Number(stone.system?.quantity ?? 1);
   if (qty > 1) await stone.update({ "system.quantity": qty - 1 });
   else await stone.delete();
+  return true;
 }

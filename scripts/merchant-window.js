@@ -1,7 +1,8 @@
 import {
   servicePricing,
-  checkRuneWork,
-  applyRuneWork,
+  preflightRuneWork,
+  tryEtchRune,
+  applyFundamental,
   isDynamic,
   slotsFor,
   computeServicePriceCp,
@@ -1825,32 +1826,44 @@ export class MerchantWindow {
     payBtn.addEventListener("click", async () => {
       const cp = Number(payBtn.dataset.priceCp);
       if (!Number.isFinite(cp)) return;
+      const isRuneJob = servicePricing(s).mode === "runeWork";
 
-      // Rune work is checked before any coin moves: a job that cannot be done
-      // should cost nothing, and must never leave a weapon carrying a rune the
-      // system cannot resolve.
-      const work = servicePricing(s).mode === "runeWork"
-        ? checkRuneWork(dropped.rune, dropped.item, this.viewer)
+      // Judge what can be judged before touching anything.
+      const pre = isRuneJob
+        ? preflightRuneWork(dropped.rune, dropped.item, this.viewer)
         : { ok: true };
-      if (!work.ok) {
-        ui.notifications?.warn(work.reason);
+      if (!pre.ok) { ui.notifications?.warn(pre.reason); return; }
+
+      // Check the coin up front too: the rune is applied before payment (it is
+      // the only way to know the system will accept it), so the buyer must
+      // already be good for it or nothing happens at all.
+      if (cp > 0 && priceToCopper({ value: readActorCoins(this.viewer) }) < cp) {
+        ui.notifications?.warn(game.i18n.localize("PF2E_CINEMATIC_MERCHANT.warn.notEnoughGold"));
         return;
       }
 
       payBtn.disabled = true;
+      if (isRuneJob && pre.fundamental) {
+        // Fundamentals go in their own field and are always recognised.
+        await applyFundamental(dropped.rune, dropped.item, pre.fundamental);
+      } else if (isRuneJob) {
+        const etched = await tryEtchRune(dropped.rune, dropped.item, pre.slug, pre.held);
+        if (!etched) {
+          ui.notifications?.error(game.i18n.format(
+            "PF2E_CINEMATIC_MERCHANT.rune.unregistered", { slug: pre.slug }));
+          payBtn.disabled = false;
+          return;                                   // nothing etched, nothing charged
+        }
+      }
+
       const paid = await this._handleBuyService(
         s.id, 1, { priceCpOverride: cp, note: this._describeDrops(dropped) });
       if (paid === false) { payBtn.disabled = false; return; }
 
-      if (work.slug) {
-        try {
-          await applyRuneWork(dropped.rune, dropped.item, work.slug, work.held);
-          ui.notifications?.info(game.i18n.format("PF2E_CINEMATIC_MERCHANT.rune.etched",
-            { rune: work.slug, target: dropped.item.name }));
-        } catch (err) {
-          console.error(`${MODULE_ID} | etching failed after payment:`, err);
-          ui.notifications?.error(game.i18n.localize("PF2E_CINEMATIC_MERCHANT.warn.buyFailed"));
-        }
+      if (isRuneJob) {
+        ui.notifications?.info(game.i18n.format("PF2E_CINEMATIC_MERCHANT.rune.etched",
+          { rune: pre.fundamental ? `${pre.fundamental.key} ${pre.fundamental.value}` : pre.slug,
+            target: dropped.item.name }));
       }
     });
 

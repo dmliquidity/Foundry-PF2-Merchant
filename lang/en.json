@@ -341,10 +341,12 @@
       "badTarget": "A rune can only be etched onto a weapon, armour or a shield.",
       "notYours": "{name} is not carried by you — the shop can only work on your own gear.",
       "noRune": "{name} does not say which rune it carries.",
-      "unregistered": "This world has no weapon property rune called \"{slug}\". Register it under Settings → PF2e → Homebrew Elements before etching it.",
+      "unregistered": "This world's Pathfinder system does not know a rune called \"{slug}\", so it removed it again. Homebrew runes cannot be etched this way — see the module README.",
       "already": "That item already bears the {slug} rune.",
       "noSlots": "No free property rune slots — this item's potency allows {capacity}.",
-      "etched": "{rune} etched onto {target}. The runestone cracked and was destroyed."
+      "etched": "{rune} etched onto {target}. The runestone cracked and was destroyed.",
+      "noPotency": "That item has no potency rune, so it has no property rune slots yet.",
+      "alreadyFundamental": "That item already has {key} {value} or better."
     }
   }
 }
