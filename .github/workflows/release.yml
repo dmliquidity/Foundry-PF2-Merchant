@@ -4,6 +4,13 @@ on:
   push:
     tags:
       - "v*"
+  # Manual fallback: lets a release be cut from the Actions tab without
+  # retagging, and doubles as a way to prove Actions is alive in this repo.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to release (must already exist, e.g. v0.1.26)"
+        required: true
 
 permissions:
   contents: write
