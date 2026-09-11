@@ -2,6 +2,25 @@
 
 All notable changes are listed here. The version format follows [Semantic Versioning](https://semver.org/).
 
+## [0.1.26] — Token shops
+
+A merchant can now be a **token** as well as a linked tile. Drag the Loot actor
+onto the scene and double-click its token to open the shop.
+
+The reason to want this is a thing a tile cannot do: a token draws its **name on
+hover**. A street of shop portraits built from tiles is unreadable until you
+click each one in turn; the same street built from tokens labels itself as the
+cursor passes over it. Set the actor's prototype token to `displayName: 30`
+(Hover) — or 50 (Always) — and give it the proprietor's portrait.
+
+Both paths open the identical window, and a world can mix them freely. Only Loot
+actors this module has configured are affected — a plain treasure chest keeps
+its normal sheet.
+
+- GMs hold **Alt** while double-clicking to reach the loot sheet and edit stock.
+- Dropping a merchant token heals player ownership, exactly as linking a tile does.
+- New world setting, *Token shops*, turns the behaviour off.
+
 ## [0.1.19] — Etching actually etches
 
 Paying for rune work now does the work. The rune goes onto the weapon or armour
