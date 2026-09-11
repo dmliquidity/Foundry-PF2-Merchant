@@ -21,6 +21,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # On a tag push this is already the tag. On a manual dispatch the
+          # default would be the branch, so take the tag from the input.
+          ref: ${{ inputs.tag || github.ref }}
 
       - name: Read version + id from module.json
         id: meta
@@ -31,10 +35,13 @@ jobs:
           echo "module_id=$MODULE_ID" >> "$GITHUB_OUTPUT"
 
       - name: Sanity-check the tag matches module.json
+        env:
+          # GITHUB_REF_NAME is the branch on a dispatch, so prefer the input.
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
         run: |
-          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          TAG_VERSION="${RELEASE_TAG#v}"
           if [ "$TAG_VERSION" != "${{ steps.meta.outputs.version }}" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match module.json version ${{ steps.meta.outputs.version }}"
+            echo "::error::Tag $RELEASE_TAG does not match module.json version ${{ steps.meta.outputs.version }}"
             exit 1
           fi
 
@@ -78,6 +85,9 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          # Explicit, so a dispatched run tags the release correctly instead of
+          # trying to attach it to a branch.
+          tag_name: ${{ inputs.tag || github.ref_name }}
           name: "v${{ steps.meta.outputs.version }}"
           body: ${{ steps.notes.outputs.body }}
           files: |
