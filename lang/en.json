@@ -285,6 +285,8 @@
   "PF2E_CINEMATIC_MERCHANT.random.loadHint": "Just a moment — the vault is being sorted.",
   "PF2E_CINEMATIC_MERCHANT.settings.soundEnabled": "Enable merchant sound effects",
   "PF2E_CINEMATIC_MERCHANT.settings.soundEnabledHint": "Plays sounds when opening the shop, buying, or selling.",
+  "PF2E_CINEMATIC_MERCHANT.settings.tokenShops": "Token shops",
+  "PF2E_CINEMATIC_MERCHANT.settings.tokenShopsHint": "Double-clicking a merchant's token opens the shop instead of the loot sheet. Tokens show the shop name on hover, which tiles cannot. GMs can hold Alt to open the loot sheet and edit stock.",
   "PF2E_CINEMATIC_MERCHANT.settings.soundVolume": "Sound volume",
   "PF2E_CINEMATIC_MERCHANT.settings.soundVolumeHint": "Volume for merchant sound effects (0–1).",
   "PF2E_CINEMATIC_MERCHANT.settings.soundOpen": "Sound: shop opens",

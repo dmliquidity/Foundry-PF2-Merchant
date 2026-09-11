@@ -735,7 +735,8 @@ export class MerchantWindow {
 
   _refreshPortrait() {
     if (!this.refs.portraitImg) return;
-    // Prefer the tile's texture (the GM picked it for the scene); fall back to actor.img.
+    // Prefer the placeable's texture — tile or token, the GM picked it for the
+    // scene; fall back to actor.img.
     const tileSrc = this.tile?.document?.texture?.src;
     const src = tileSrc || this.actor?.img;
     if (src) {

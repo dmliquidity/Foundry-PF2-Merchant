@@ -1,5 +1,6 @@
 import { MODULE_ID, getMerchantActor, getTileMerchantActorId, ensureMerchantOwnership, getItemIdentityKey, isCoinItem } from "./merchant-store.js";
 import { registerTileHooks } from "./tile-link.js";
+import { registerTokenHooks, registerTokenSettings } from "./token-link.js";
 import { MerchantWindow } from "./merchant-window.js";
 import { registerSoundSettings } from "./sound-fx.js";
 import { registerSocketBridge } from "./socket-bridge.js";
@@ -10,6 +11,7 @@ let merchantWindow = null;
 
 Hooks.once("init", () => {
   registerSoundSettings();
+  registerTokenSettings();
 });
 
 Hooks.once("ready", async () => {
@@ -78,10 +80,14 @@ Hooks.once("ready", async () => {
   merchantWindow = new MerchantWindow();
   merchantWindow.mount();
 
-  registerTileHooks((actor, tile) => {
+  const openShop = (actor, placeable) => {
     if (!actor) return;
-    merchantWindow.open(actor, tile);
-  });
+    merchantWindow.open(actor, placeable);
+  };
+  registerTileHooks(openShop);
+  // Same window, reached by double-clicking a merchant token. Tokens carry a
+  // hover name; tiles cannot.
+  registerTokenHooks(openShop);
 
   // Module API for macros / external use
   const mod = game.modules.get(MODULE_ID);

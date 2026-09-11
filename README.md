@@ -10,6 +10,22 @@ A click-a-tile merchant-shop module for the **Pathfinder 2e** system in Foundry 
 
 ---
 
+## Token shops
+
+A merchant can be a **token** as well as a linked tile. Drag the Loot actor onto
+the scene and double-click its token to open the shop.
+
+Tokens are worth it for one reason tiles cannot match: a token draws its **name
+on hover**, so a street of shops is readable without clicking each one. Set the
+actor's prototype token to `displayName: 30` (Hover) — or 50 (Always) for
+permanent labels — and give it the proprietor's portrait as its texture.
+
+GMs hold **Alt** while double-clicking to open the normal loot sheet and edit
+the stock. Turn the whole behaviour off in module settings ("Token shops").
+
+Dropping a merchant token heals ownership the same way linking a tile does, so
+players can buy and sell without a GM online.
+
 ## Screenshots
 
 <p align="center">
