@@ -2,6 +2,23 @@
 
 All notable changes are listed here. The version format follows [Semantic Versioning](https://semver.org/).
 
+## [0.1.27] — Fix: double-click always opened the loot sheet
+
+Token shops were unusable. Every double-click on a merchant token behaved as
+though Alt were held down, so the GM got the loot sheet and never the shop.
+
+The Alt check read `KeyboardManager.MODIFIER_KEYS.ALT` as a bare global. Where
+that identifier does not exist the expression threw a ReferenceError, the
+handler's own `try/catch` swallowed it, and the fall-through ran the original
+sheet — the exact behaviour of the escape hatch it was trying to detect.
+
+Two fixes, not one:
+
+- The modifier key is now the string `"Alt"`, with no global lookup.
+- The failure default is inverted. A detection error now costs the **escape
+  hatch**, not the shop: the merchant opens and Alt simply stops working, which
+  is the harmless half of the behaviour to lose.
+
 ## [0.1.26] — Token shops
 
 A merchant can now be a **token** as well as a linked tile. Drag the Loot actor

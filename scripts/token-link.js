@@ -69,23 +69,34 @@ export function registerTokenHooks(onTokenClick) {
 
   const original = cls.prototype._onClickLeft2;
   cls.prototype._onClickLeft2 = function (event) {
+    let merchant = false;
     try {
-      if (tokenShopsEnabled() && isMerchantActor(this.actor)) {
-        // GM escape hatch: hold Alt to reach the real loot sheet and edit the
-        // shelf. Without this a GM could never open the stock from the canvas.
-        const alt = event?.altKey
-          ?? event?.nativeEvent?.altKey
-          ?? game.keyboard?.isModifierActive?.(KeyboardManager.MODIFIER_KEYS.ALT)
-          ?? false;
-        if (!(game.user.isGM && alt)) {
-          if (typeof onTokenClick === "function") onTokenClick(this.actor, this);
-          return;
-        }
-      }
+      merchant = tokenShopsEnabled() && isMerchantActor(this.actor);
     } catch (err) {
-      console.warn(`${MODULE_ID} | token double-click handler error:`, err);
+      console.warn(`${MODULE_ID} | merchant check failed:`, err);
     }
-    return original.apply(this, arguments);
+    if (!merchant) return original.apply(this, arguments);
+
+    // GM escape hatch: hold Alt to reach the real loot sheet and edit the shelf.
+    //
+    // Detected defensively and defaulting to FALSE. An earlier version read
+    // KeyboardManager.MODIFIER_KEYS.ALT as a bare global; where that identifier
+    // does not exist the whole expression threw, the catch swallowed it, and
+    // every double-click fell through to the loot sheet — indistinguishable from
+    // holding Alt permanently. A failure here must cost the escape hatch, never
+    // the shop, so the string key is used directly and errors mean "not held".
+    let alt = false;
+    try {
+      alt = !!(event?.altKey
+        ?? event?.nativeEvent?.altKey
+        ?? game.keyboard?.isModifierActive?.("Alt")
+        ?? false);
+    } catch (err) {
+      console.warn(`${MODULE_ID} | alt detection failed, treating as not held:`, err);
+    }
+    if (game.user.isGM && alt) return original.apply(this, arguments);
+
+    if (typeof onTokenClick === "function") onTokenClick(this.actor, this);
   };
 
   // Players can only buy and sell if they own the loot actor. The tile flow
