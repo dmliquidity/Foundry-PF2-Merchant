@@ -2,6 +2,22 @@
 
 All notable changes are listed here. The version format follows [Semantic Versioning](https://semver.org/).
 
+## [0.1.33] — Fix: party stash items were listed but could not be sold
+
+Selling from the party stash did nothing. The row rendered, the price showed,
+the Sell button clicked — and no sale happened, with no error.
+
+Adding the stash to the sell list in 0.1.31 missed three lookups that still read
+`viewer.items`, so every stash row resolved to no item at all: the Sell handler
+fell through its `if (item)` guard, the quantity could not be clamped against
+the real stack, and the line price never updated. All three now go through one
+resolver that checks both inventories.
+
+Also: the "sale proceeds" setting had quietly become dead code. Provenance always
+decided the payee, so the checkbox in module settings did nothing whatever it was
+set to. Payee selection now lives in one function, and the setting is real again —
+on, the coin follows the goods; off, the seller is always paid, as before 0.1.28.
+
 ## [0.1.32] — Fix: selling to the party stash paid nobody
 
 A player selling an item had the goods taken and the transaction logged, and

@@ -8,7 +8,7 @@ import {
   priceToCopper,
   copperToCoins,
   effectiveSellRate,
-  getSellPayee,
+  sellPayeeFor,
   getPartyStash,
   affordableQty,
   setMerchantCoins,
@@ -113,9 +113,8 @@ export function registerGMHandlers() {
     if (sellQty <= 0) throw new Error("merchant_cannot_afford");
     const totalCp = unitCp * sellQty;
 
-    // Proceeds go to the party stash, not whoever was carrying the loot.
-    // Provenance decides the payee; toSeller is the explicit override.
-    await addCoins(toSeller ? viewer : (item.parent ?? getSellPayee(viewer)), totalCp);
+    // Same rule as the direct path: the coin goes back where the goods came from.
+    await addCoins(sellPayeeFor(item, viewer, { toSeller }), totalCp);
     await deductCoins(merchant, totalCp);
 
     const data = item.toObject();

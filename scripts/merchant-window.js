@@ -42,7 +42,7 @@ import {
   getMerchantCharacterDiscounts,
   setMerchantCharacterDiscounts,
   effectiveSellRate,
-  getSellPayee,
+  sellPayeeFor,
   getPartyStash,
   affordableQty,
   getMerchantRefusedRarities,
@@ -1260,9 +1260,8 @@ export class MerchantWindow {
     }
     const totalCp = unitCp * sellQty;
     // Money follows the goods: sell the party's loot and the party is paid,
-    // sell your own and you are. No rule to remember — the item says who owns it.
-    // The checkbox is the one override, for keeping a sale to yourself.
-    const payee = toSeller ? this.viewer : (item.parent ?? getSellPayee(this.viewer));
+    // sell your own and you are. The checkbox is the per-sale override.
+    const payee = sellPayeeFor(item, this.viewer, { toSeller });
     try {
       // Every actor the sale touches must be writable, not just the merchant:
       // the payee receives coin items and the source loses the goods. If any one

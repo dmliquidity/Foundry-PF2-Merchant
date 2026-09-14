@@ -158,7 +158,7 @@ class SellListModal {
         if (btn.disabled) return;
         btn.disabled = true;
         const itemId = btn.dataset.itemId;
-        const item = this.viewer.items.get(itemId);
+        const item = this._findItem(itemId);
         const qty = this._readQty(itemId);
         try {
           const toSeller = !!this.refs.private?.checked;
@@ -182,7 +182,7 @@ class SellListModal {
   }
 
   _sanitizeQty(input) {
-    const item = this.viewer.items.get(input.dataset.itemId);
+    const item = this._findItem(input.dataset.itemId);
     const max = Math.max(1, Number(item?.system?.quantity ?? 1));
     let v = Math.floor(Number(input.value));
     if (!Number.isFinite(v) || v < 1) v = 1;
@@ -193,7 +193,7 @@ class SellListModal {
   _adjustQty(itemId, delta) {
     const input = this.refs.list.querySelector(`[data-role=qty-input][data-item-id="${itemId}"]`);
     if (!input) return;
-    const item = this.viewer.items.get(itemId);
+    const item = this._findItem(itemId);
     const max = Math.max(1, Number(item?.system?.quantity ?? 1));
     let v = Math.floor(Number(input.value)) || 1;
     v = Math.max(1, Math.min(max, v + delta));
@@ -207,6 +207,23 @@ class SellListModal {
     const unitCp = Number(priceEl.dataset.unitCp) || 0;
     const qty = this._readQty(itemId);
     priceEl.textContent = formatCopper(unitCp * qty);
+  }
+
+  /**
+   * Resolve a row's item from either inventory the list draws on.
+   *
+   * The list shows the seller's own pack AND the party stash, so looking only
+   * in `viewer.items` silently returns undefined for every stash row — the Sell
+   * button then no-ops, the quantity cannot be clamped and the price never
+   * updates. Anything reading an item back out of a row must come through here.
+   */
+  _findItem(itemId) {
+    if (!itemId) return null;
+    const own = this.viewer?.items?.get?.(itemId);
+    if (own) return own;
+    const stash = getPartyStash();
+    if (stash && stash.id !== this.viewer?.id) return stash.items?.get?.(itemId) ?? null;
+    return null;
   }
 
   _collectSellableItems() {

@@ -456,6 +456,24 @@ export function getSellPayee(viewer) {
   return getPartyStash() ?? viewer;
 }
 
+/**
+ * Who gets paid for a sale.
+ *
+ * Default is provenance: the coin goes back where the goods came from, so
+ * selling out of the party stash pays the party and selling out of your own
+ * pack pays you. `toSeller` is the per-sale override, and turning the setting
+ * off restores the old flat behaviour of always paying the seller.
+ */
+export function sellPayeeFor(item, viewer, { toSeller = false } = {}) {
+  if (toSeller) return viewer;
+  let provenance = true;
+  try {
+    provenance = game.settings.get(MODULE_ID, SETTING_SELL_TO_PARTY) !== false;
+  } catch { /* not registered yet */ }
+  if (!provenance) return viewer;
+  return item?.parent ?? viewer;
+}
+
 /** Everything in the merchant's purse, in copper. */
 export function merchantFundsCp(merchant) {
   return priceToCopper({ value: readMerchantCoins(merchant) });
