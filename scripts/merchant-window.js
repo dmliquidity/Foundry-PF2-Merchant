@@ -1215,10 +1215,10 @@ export class MerchantWindow {
       ui.notifications?.warn(game.i18n.localize("PF2E_CINEMATIC_MERCHANT.warn.noViewerActor"));
       return;
     }
-    openSellList(this.viewer, this.actor, (item, qty) => this._sellItem(item, qty));
+    openSellList(this.viewer, this.actor, (item, qty, opts) => this._sellItem(item, qty, opts));
   }
 
-  async _sellItem(item, requestedQty = 1) {
+  async _sellItem(item, requestedQty = 1, { toSeller = false } = {}) {
     if (!this.viewer || !this.actor || !item) return;
     if (item.parent?.id !== this.viewer.id) return;
     // Merchants can refuse certain rarities — guard here in case the UI
@@ -1254,7 +1254,8 @@ export class MerchantWindow {
       }));
     }
     const totalCp = unitCp * sellQty;
-    const payee = getSellPayee(this.viewer);
+    // Private sale: this one goes in the seller's own pocket, not the stash.
+    const payee = toSeller ? this.viewer : getSellPayee(this.viewer);
     try {
       if (this._hasMerchantOwnership()) {
         await addCoins(payee, totalCp);
@@ -1269,7 +1270,7 @@ export class MerchantWindow {
       } else if (game.users?.activeGM) {
         await callGM("merchant.sell", {
           merchantId: this.actor.id, viewerId: this.viewer.id,
-          itemId: item.id, qty: sellQty,
+          itemId: item.id, qty: sellQty, toSeller,
         });
       } else {
         throw new Error("no_permission_no_gm");

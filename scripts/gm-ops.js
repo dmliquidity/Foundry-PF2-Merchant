@@ -90,7 +90,7 @@ export function registerGMHandlers() {
   });
 
   // --- Sell: viewer sells qty of itemId to merchant --------------------------
-  registerHandler("merchant.sell", async ({ merchantId, viewerId, itemId, qty }) => {
+  registerHandler("merchant.sell", async ({ merchantId, viewerId, itemId, qty, toSeller }) => {
     const merchant = game.actors?.get?.(merchantId);
     const viewer = game.actors?.get?.(viewerId);
     const item = viewer?.items?.get?.(itemId);
@@ -112,7 +112,7 @@ export function registerGMHandlers() {
     const totalCp = unitCp * sellQty;
 
     // Proceeds go to the party stash, not whoever was carrying the loot.
-    await addCoins(getSellPayee(viewer), totalCp);
+    await addCoins(toSeller ? viewer : getSellPayee(viewer), totalCp);
     await deductCoins(merchant, totalCp);
 
     const data = item.toObject();

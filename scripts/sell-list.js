@@ -93,6 +93,7 @@ class SellListModal {
       empty:      root.querySelector(".pf2e-cd-mer-sell-empty"),
       vignette:   root.querySelector(".pf2e-cd-mer-sell-vignette"),
       rateLabel:  root.querySelector(".pf2e-cd-mer-sell-rate"),
+      private:    root.querySelector("[name=sell-private]"),
     };
     this.refs.closeBtn.addEventListener("click", () => this.close());
     this.refs.vignette.addEventListener("click", () => this.close());
@@ -152,7 +153,8 @@ class SellListModal {
         const item = this.viewer.items.get(itemId);
         const qty = this._readQty(itemId);
         try {
-          if (item && this.onSell) await this.onSell(item, qty);
+          const toSeller = !!this.refs.private?.checked;
+          if (item && this.onSell) await this.onSell(item, qty, { toSeller });
         } catch (err) {
           console.warn(`${MODULE_ID} | sell failed:`, err);
         } finally {
@@ -273,6 +275,10 @@ class SellListModal {
         <div class="pf2e-cd-mer-sell-search-row">
           <input type="text" name="sell-search" placeholder="${escapeHTML(t("PF2E_CINEMATIC_MERCHANT.filter.search"))}" />
         </div>
+        <label class="pf2e-cd-mer-sell-private" title="${escapeHTML(t("PF2E_CINEMATIC_MERCHANT.sell.privateHint"))}">
+          <input type="checkbox" name="sell-private" />
+          <span>${escapeHTML(t("PF2E_CINEMATIC_MERCHANT.sell.private"))}</span>
+        </label>
         <div class="pf2e-cd-mer-sell-list"></div>
         <div class="pf2e-cd-mer-sell-empty" hidden>${escapeHTML(t("PF2E_CINEMATIC_MERCHANT.sell.empty"))}</div>
       </div>

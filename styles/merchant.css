@@ -5809,3 +5809,21 @@ dialog.pf2e-cd-mer-dialog select:focus {
 .pf2e-cd-mer-service-row .pf2e-cd-mer-drop-target img { width: 1.5rem; height: 1.5rem; }
 .pf2e-cd-mer-service-row .pf2e-cd-mer-pricing-total { margin: 0.4rem 0 0.35rem; }
 .pf2e-cd-mer-service-row .pf2e-cd-mer-pricing .pf2e-cd-mer-buy { width: 100%; }
+
+/* Private-sale toggle in the sell modal — sits under the search row, quiet
+   until ticked, then obvious, because it changes where money goes. */
+.pf2e-cd-mer-sell-private {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 8px 6px;
+  font-size: 12px;
+  opacity: 0.75;
+  cursor: pointer;
+}
+.pf2e-cd-mer-sell-private:hover { opacity: 1; }
+.pf2e-cd-mer-sell-private:has(input:checked) {
+  opacity: 1;
+  font-weight: 600;
+  color: #c9a227;
+}

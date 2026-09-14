@@ -2,6 +2,19 @@
 
 All notable changes are listed here. The version format follows [Semantic Versioning](https://semver.org/).
 
+## [0.1.30] — Private sales
+
+A **Private sale** checkbox in the sell window. Ticked, the proceeds of that sale
+go into the seller's own purse instead of the party stash — for the character who
+found it, kept it quiet, and does not intend to mention it at the table.
+
+Unticked is still the default, so the ordinary case remains "the party gets paid"
+and going private is a deliberate act. It applies per sale, so a player can sell
+the haul to the party and one thing to themselves in the same visit.
+
+Honoured on the GM-proxied path too, so it works for players without permission
+on the merchant.
+
 ## [0.1.29] — Fix: token shops only worked after a scene change
 
 Double-clicking a merchant opened the loot sheet instead of the shop — but only

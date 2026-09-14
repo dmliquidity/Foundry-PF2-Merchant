@@ -309,6 +309,8 @@
   "PF2E_CINEMATIC_MERCHANT.settings.tokenShopsHint": "Ein Doppelklick auf das Token eines Händlers öffnet den Shop statt des Beute-Blatts. Tokens zeigen den Shop-Namen beim Überfahren mit der Maus, Kacheln können das nicht. Als SL öffnet Alt+Doppelklick das Beute-Blatt zum Bearbeiten des Warenbestands.",
   "PF2E_CINEMATIC_MERCHANT.settings.sellToParty": "Verkaufserlöse gehen in den Gruppenvorrat",
   "PF2E_CINEMATIC_MERCHANT.settings.sellToPartyHint": "Wenn Spielende etwas an einen Händler verkaufen, erhält der Gruppen-Akteur das Geld statt der Figur, die den Gegenstand trug. Ohne Gruppen-Akteur erhält es die verkaufende Figur.",
+  "PF2E_CINEMATIC_MERCHANT.sell.private": "Privatverkauf (Geld an mich, nicht an die Gruppe)",
+  "PF2E_CINEMATIC_MERCHANT.sell.privateHint": "Der Erlös dieses Verkaufs geht in deinen eigenen Beutel statt in den Gruppenvorrat. Gilt für alle Verkäufe, solange das Häkchen gesetzt ist.",
   "PF2E_CINEMATIC_MERCHANT.warn.merchantCannotAfford": "{merchant} kann sich das nicht leisten — nur {funds} in der Kasse.",
   "PF2E_CINEMATIC_MERCHANT.warn.merchantPartialBuy": "{merchant} konnte nur {qty} von {wanted} bezahlen.",
   "PF2E_CINEMATIC_MERCHANT.settings.soundVolume": "Sound-Lautstärke",
