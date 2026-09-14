@@ -2,6 +2,24 @@
 
 All notable changes are listed here. The version format follows [Semantic Versioning](https://semver.org/).
 
+## [0.1.32] — Fix: selling to the party stash paid nobody
+
+A player selling an item had the goods taken and the transaction logged, and
+received no money:
+
+    User lacks permission to create Item [...] in parent Actor [xxxPF2ExPARTYxxx]
+
+PF2E currency is made of **items**, so paying an actor means creating an Item on
+it. Players do not normally own the party actor, so once proceeds began going to
+the party stash, the payment was a write players were not allowed to make. It
+failed asynchronously, after the sale had already gone through, which is why the
+log showed a completed sale with a net gain that never arrived.
+
+The sale only runs directly when the user can write to **every actor it touches**
+— the merchant, the payee, and whatever the item came out of — and otherwise goes
+through the GM, the same route already used when a player lacks permission on the
+merchant. Nothing is attempted that cannot be finished.
+
 ## [0.1.31] — The money follows the goods
 
 Where sale proceeds go is now decided by **where the item came from**, which is

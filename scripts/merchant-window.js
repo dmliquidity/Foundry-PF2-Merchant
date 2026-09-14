@@ -1264,7 +1264,13 @@ export class MerchantWindow {
     // The checkbox is the one override, for keeping a sale to yourself.
     const payee = toSeller ? this.viewer : (item.parent ?? getSellPayee(this.viewer));
     try {
-      if (this._hasMerchantOwnership()) {
+      // Every actor the sale touches must be writable, not just the merchant:
+      // the payee receives coin items and the source loses the goods. If any one
+      // of them is out of reach, the whole sale goes through the GM instead.
+      const directly = this._hasMerchantOwnership()
+        && this._canWrite(payee)
+        && this._canWrite(item.parent);
+      if (directly) {
         await addCoins(payee, totalCp);
         await deductCoins(this.actor, totalCp);
         const itemData = item.toObject();
@@ -3181,6 +3187,25 @@ export class MerchantWindow {
    * True if the current user has OWNER permission on the merchant — i.e. they
    * can run buy/sell ops directly without bouncing through the GM client.
    */
+  /**
+   * Can this user actually write to that actor?
+   *
+   * PF2E coins are ITEMS, so paying an actor means creating an Item on it. A
+   * player normally has no ownership of the party actor, so paying the stash
+   * directly fails with "lacks permission to create Item in parent Actor" — and
+   * it fails asynchronously and silently, leaving the goods sold, the log
+   * written, and no money paid.
+   */
+  _canWrite(actor) {
+    if (!actor) return false;
+    if (game.user.isGM) return true;
+    try {
+      return !!actor.testUserPermission?.(game.user, "OWNER");
+    } catch {
+      return false;
+    }
+  }
+
   _hasMerchantOwnership() {
     if (!this.actor) return false;
     if (game.user.isGM) return true;
