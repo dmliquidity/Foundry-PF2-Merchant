@@ -5,6 +5,7 @@ import { MerchantWindow } from "./merchant-window.js";
 import { registerSoundSettings } from "./sound-fx.js";
 import { registerSocketBridge } from "./socket-bridge.js";
 import { registerGMHandlers } from "./gm-ops.js";
+import { registerSellSettings } from "./merchant-store.js";
 import { registerFaultyUseWatch } from "./merchant-store.js";
 
 let merchantWindow = null;
@@ -12,6 +13,7 @@ let merchantWindow = null;
 Hooks.once("init", () => {
   registerSoundSettings();
   registerTokenSettings();
+  registerSellSettings();
 });
 
 Hooks.once("ready", async () => {

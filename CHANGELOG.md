@@ -2,6 +2,27 @@
 
 All notable changes are listed here. The version format follows [Semantic Versioning](https://semver.org/).
 
+## [0.1.28] — Sales pay the party, and a merchant can run out of money
+
+Two rules the shop needed and did not have.
+
+**Proceeds go to the party stash.** Selling paid whichever character happened to
+be carrying the loot, which quietly made the shop a wealth-distribution
+mechanism. Payment now goes to the party actor and the table divides it
+themselves. Falls back to the seller where a world has no party actor — paying
+nobody would lose the coin outright — and there is a world setting to turn it
+off.
+
+**A merchant cannot buy what it cannot pay for.** Selling deducted from the
+merchant's purse without checking it, so a shop could be paid into overdraft for
+a haul it could never afford. Purchases were already checked against the buyer's
+coin; sales now check the merchant's. A stack that overruns the till sells in
+part — as many as the merchant can cover, with a notification saying so — and a
+broke merchant refuses outright rather than silently going to zero.
+
+Both paths are covered: the direct one and the GM-proxied one players hit when
+they lack permission on the merchant.
+
 ## [0.1.27] — Fix: double-click always opened the loot sheet
 
 Token shops were unusable. Every double-click on a merchant token behaved as

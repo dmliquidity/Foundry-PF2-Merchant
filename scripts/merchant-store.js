@@ -415,6 +415,64 @@ export function readMerchantCoins(actor) {
   return { pp: sys.pp ?? 0, gp: sys.gp ?? 0, sp: sys.sp ?? 0, cp: sys.cp ?? 0 };
 }
 
+// === Who gets paid, and what the merchant can actually afford =============
+// Two rules the shop needs and did not have:
+//   1. Sale proceeds go to the PARTY STASH, not the character who happened to be
+//      holding the loot. The party divides it afterwards; the shop should not be
+//      deciding who got rich.
+//   2. A merchant cannot buy what it cannot pay for. Its purse is its own coins,
+//      the same pile a purchase pays into, so a shop can be drained.
+
+export const SETTING_SELL_TO_PARTY = "sellToParty";
+
+export function registerSellSettings() {
+  game.settings.register(MODULE_ID, SETTING_SELL_TO_PARTY, {
+    name: "PF2E_CINEMATIC_MERCHANT.settings.sellToParty",
+    hint: "PF2E_CINEMATIC_MERCHANT.settings.sellToPartyHint",
+    scope: "world",
+    config: true,
+    type: Boolean,
+    default: true,
+  });
+}
+
+/** The PF2e party actor, if this world uses one. */
+export function getPartyStash() {
+  const party = game.actors?.party;
+  if (party) return party;
+  return (game.actors ?? []).find(a => a.type === "party") ?? null;
+}
+
+/**
+ * Where sale proceeds land. Falls back to the seller when there is no party
+ * actor or the setting is off — paying nobody would lose the money outright.
+ */
+export function getSellPayee(viewer) {
+  let toParty = true;
+  try {
+    toParty = game.settings.get(MODULE_ID, SETTING_SELL_TO_PARTY) !== false;
+  } catch { /* not registered yet */ }
+  if (!toParty) return viewer;
+  return getPartyStash() ?? viewer;
+}
+
+/** Everything in the merchant's purse, in copper. */
+export function merchantFundsCp(merchant) {
+  return priceToCopper({ value: readMerchantCoins(merchant) });
+}
+
+/**
+ * How many of a stack the merchant can actually pay for.
+ * @returns {{qty:number, capped:boolean, fundsCp:number}} qty may be 0 — broke.
+ */
+export function affordableQty(merchant, unitCp, wantQty) {
+  const fundsCp = merchantFundsCp(merchant);
+  if (unitCp <= 0) return { qty: 0, capped: false, fundsCp };
+  const max = Math.floor(fundsCp / unitCp);
+  const qty = Math.max(0, Math.min(wantQty, max));
+  return { qty, capped: qty < wantQty, fundsCp };
+}
+
 export async function setMerchantCoins(actor, coins) {
   if (!actor) return;
   const target = {

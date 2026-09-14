@@ -8,6 +8,8 @@ import {
   priceToCopper,
   copperToCoins,
   effectiveSellRate,
+  getSellPayee,
+  affordableQty,
   setMerchantCoins,
   readMerchantCoins,
   recordMerchantTransaction,
@@ -103,10 +105,14 @@ export function registerGMHandlers() {
     if (unitCp <= 0) throw new Error("worthless");
 
     const stockQty = Math.max(1, Number(item.system?.quantity ?? 1));
-    const sellQty = Math.max(1, Math.min(stockQty, Math.floor(qty) || 1));
+    const wantQty = Math.max(1, Math.min(stockQty, Math.floor(qty) || 1));
+    // A merchant can only buy what it can pay for; a rich haul may sell in part.
+    const { qty: sellQty } = affordableQty(merchant, unitCp, wantQty);
+    if (sellQty <= 0) throw new Error("merchant_cannot_afford");
     const totalCp = unitCp * sellQty;
 
-    await addCoins(viewer, totalCp);
+    // Proceeds go to the party stash, not whoever was carrying the loot.
+    await addCoins(getSellPayee(viewer), totalCp);
     await deductCoins(merchant, totalCp);
 
     const data = item.toObject();
@@ -117,7 +123,7 @@ export function registerGMHandlers() {
 
     if (stockQty > sellQty) await item.update({ "system.quantity": stockQty - sellQty });
     else await item.delete();
-    return { ok: true, totalCp, qty: sellQty, name: item.name };
+    return { ok: true, totalCp, qty: sellQty, name: item.name, requested: wantQty };
   });
 
   // --- Cart checkout: atomic bulk buy --------------------------------------

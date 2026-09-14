@@ -42,6 +42,8 @@ import {
   getMerchantCharacterDiscounts,
   setMerchantCharacterDiscounts,
   effectiveSellRate,
+  getSellPayee,
+  affordableQty,
   getMerchantRefusedRarities,
   setMerchantRefusedRarities,
   isRarityRefused,
@@ -1237,11 +1239,25 @@ export class MerchantWindow {
       return;
     }
     const stockQty = Math.max(1, Number(item.system?.quantity ?? 1));
-    const sellQty = Math.max(1, Math.min(stockQty, Math.floor(requestedQty) || 1));
+    const wantQty = Math.max(1, Math.min(stockQty, Math.floor(requestedQty) || 1));
+    // The shop can only buy what it can pay for.
+    const { qty: sellQty, capped, fundsCp } = affordableQty(this.actor, unitCp, wantQty);
+    if (sellQty <= 0) {
+      ui.notifications?.warn(game.i18n.format("PF2E_CINEMATIC_MERCHANT.warn.merchantCannotAfford", {
+        merchant: this.actor.name, funds: formatCopper(fundsCp),
+      }));
+      return;
+    }
+    if (capped) {
+      ui.notifications?.info(game.i18n.format("PF2E_CINEMATIC_MERCHANT.warn.merchantPartialBuy", {
+        merchant: this.actor.name, qty: sellQty, wanted: wantQty,
+      }));
+    }
     const totalCp = unitCp * sellQty;
+    const payee = getSellPayee(this.viewer);
     try {
       if (this._hasMerchantOwnership()) {
-        await addCoins(this.viewer, totalCp);
+        await addCoins(payee, totalCp);
         await deductCoins(this.actor, totalCp);
         const itemData = item.toObject();
         delete itemData._id;
