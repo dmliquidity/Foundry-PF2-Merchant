@@ -9,6 +9,7 @@ import {
   copperToCoins,
   effectiveSellRate,
   getSellPayee,
+  getPartyStash,
   affordableQty,
   setMerchantCoins,
   readMerchantCoins,
@@ -93,7 +94,8 @@ export function registerGMHandlers() {
   registerHandler("merchant.sell", async ({ merchantId, viewerId, itemId, qty, toSeller }) => {
     const merchant = game.actors?.get?.(merchantId);
     const viewer = game.actors?.get?.(viewerId);
-    const item = viewer?.items?.get?.(itemId);
+    const stash = getPartyStash();
+    const item = viewer?.items?.get?.(itemId) ?? stash?.items?.get?.(itemId);
     if (!merchant || !viewer || !item) throw new Error("merchant.sell: missing actor or item");
 
     const rarity = item.system?.traits?.rarity ?? "common";
@@ -112,7 +114,8 @@ export function registerGMHandlers() {
     const totalCp = unitCp * sellQty;
 
     // Proceeds go to the party stash, not whoever was carrying the loot.
-    await addCoins(toSeller ? viewer : getSellPayee(viewer), totalCp);
+    // Provenance decides the payee; toSeller is the explicit override.
+    await addCoins(toSeller ? viewer : (item.parent ?? getSellPayee(viewer)), totalCp);
     await deductCoins(merchant, totalCp);
 
     const data = item.toObject();

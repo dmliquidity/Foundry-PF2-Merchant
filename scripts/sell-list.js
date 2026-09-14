@@ -1,6 +1,14 @@
 // Modal listing the player's inventory with Sell buttons per item.
 
-import { MODULE_ID, priceToCopper, formatCopper, effectiveSellRate, isCoinItem, isRarityRefused } from "./merchant-store.js";
+import {
+  MODULE_ID,
+  priceToCopper,
+  formatCopper,
+  effectiveSellRate,
+  isCoinItem,
+  isRarityRefused,
+  getPartyStash,
+} from "./merchant-store.js";
 import { makeDraggable } from "./draggable.js";
 
 const SELLABLE_TYPES = new Set([
@@ -202,19 +210,37 @@ class SellListModal {
   }
 
   _collectSellableItems() {
+    // Both the seller's own pack and the party stash. Where an item came from is
+    // what decides who gets paid for it — see _sellItem — so the stash has to be
+    // reachable from here or party loot can never be sold at all.
     const out = [];
-    for (const item of this.viewer.items ?? []) {
-      if (!SELLABLE_TYPES.has(item.type)) continue;
-      if (isCoinItem(item)) continue; // PF2E currency lives in inventory.coins, not as sellable goods
-      const baseCp = priceToCopper(item.system?.price);
-      if (baseCp <= 0) continue; // Worthless = can't sell
-      if (this.search && !item.name.toLowerCase().includes(this.search)) continue;
-      out.push(item);
+    const stash = getPartyStash();
+    const sources = [this.viewer];
+    if (stash && stash.id !== this.viewer.id) sources.push(stash);
+    for (const source of sources) {
+      for (const item of source.items ?? []) {
+        if (!SELLABLE_TYPES.has(item.type)) continue;
+        if (isCoinItem(item)) continue; // PF2E currency lives in inventory.coins, not as sellable goods
+        const baseCp = priceToCopper(item.system?.price);
+        if (baseCp <= 0) continue; // Worthless = can't sell
+        if (this.search && !item.name.toLowerCase().includes(this.search)) continue;
+        out.push(item);
+      }
     }
-    return out.sort((a, b) => a.name.localeCompare(b.name));
+    // Own pack first, then the stash; alphabetical within each.
+    return out.sort((a, b) => {
+      const av = a.parent?.id === this.viewer.id ? 0 : 1;
+      const bv = b.parent?.id === this.viewer.id ? 0 : 1;
+      return av - bv || a.name.localeCompare(b.name);
+    });
   }
 
   _renderRow(item) {
+    // Say plainly whose item this is — it decides who gets paid.
+    const fromStash = item.parent?.id !== this.viewer.id;
+    const ownerTag = fromStash
+      ? `<span class="pf2e-cd-mer-sell-owner is-stash" title="${escapeHTML(game.i18n.localize("PF2E_CINEMATIC_MERCHANT.sell.fromStashHint"))}">${escapeHTML(game.i18n.localize("PF2E_CINEMATIC_MERCHANT.sell.fromStash"))}</span>`
+      : "";
     const baseCp = priceToCopper(item.system?.price);
     const rate = effectiveSellRate(this.merchant, this.viewer);
     const sellCp = Math.floor(baseCp * rate);
@@ -244,7 +270,7 @@ class SellListModal {
       <div class="pf2e-cd-mer-sell-row rarity-${rarity}${refused ? " is-refused" : ""}">
         <img class="pf2e-cd-mer-sell-row-img" src="${escapeHTML(item.img ?? "icons/svg/item-bag.svg")}" alt="" />
         <div class="pf2e-cd-mer-sell-row-info">
-          <div class="pf2e-cd-mer-sell-row-name">${escapeHTML(item.name)}</div>
+          <div class="pf2e-cd-mer-sell-row-name">${escapeHTML(item.name)}${ownerTag}</div>
           <div class="pf2e-cd-mer-sell-row-meta">
             <span class="tag tag-cat">${escapeHTML(localizeCategory(item.type))}</span>
             <span class="tag tag-rarity rarity-${rarity}">${escapeHTML(localizeRarity(rarity))}</span>

@@ -5827,3 +5827,17 @@ dialog.pf2e-cd-mer-dialog select:focus {
   font-weight: 600;
   color: #c9a227;
 }
+
+/* Provenance badge in the sell list — which pocket this came out of, and
+   therefore which pocket the coin goes back into. */
+.pf2e-cd-mer-sell-owner {
+  margin-left: 6px;
+  padding: 1px 5px;
+  border-radius: 6px;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  vertical-align: middle;
+  background: rgba(120, 140, 90, 0.28);
+  color: #d8e6b8;
+}

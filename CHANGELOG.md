@@ -2,6 +2,22 @@
 
 All notable changes are listed here. The version format follows [Semantic Versioning](https://semver.org/).
 
+## [0.1.31] — The money follows the goods
+
+Where sale proceeds go is now decided by **where the item came from**, which is
+the rule a table already uses without being told it.
+
+- Sell something out of your own pack and you are paid.
+- Sell something out of the **party stash** and the party is paid.
+
+The party stash is now listed in the sell window alongside your own inventory,
+tagged so you can see which is which before you click Sell. Previously stash
+items could not be sold at all, and the payee was whatever a setting said.
+
+The private-sale checkbox stays as the one override, for keeping a sale to
+yourself regardless of where the item came from. It is no longer load-bearing:
+without touching it, the sensible thing happens.
+
 ## [0.1.30] — Private sales
 
 A **Private sale** checkbox in the sell window. Ticked, the proceeds of that sale

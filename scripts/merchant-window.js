@@ -43,6 +43,7 @@ import {
   setMerchantCharacterDiscounts,
   effectiveSellRate,
   getSellPayee,
+  getPartyStash,
   affordableQty,
   getMerchantRefusedRarities,
   setMerchantRefusedRarities,
@@ -1220,7 +1221,11 @@ export class MerchantWindow {
 
   async _sellItem(item, requestedQty = 1, { toSeller = false } = {}) {
     if (!this.viewer || !this.actor || !item) return;
-    if (item.parent?.id !== this.viewer.id) return;
+    // Sellable from the seller's own pack or from the party stash. Anything
+    // else is not theirs to sell.
+    const stash = getPartyStash();
+    const fromStash = !!stash && item.parent?.id === stash.id;
+    if (item.parent?.id !== this.viewer.id && !fromStash) return;
     // Merchants can refuse certain rarities — guard here in case the UI
     // is bypassed (drag-drop or socket call).
     const rarity = item.system?.traits?.rarity ?? "common";
@@ -1254,8 +1259,10 @@ export class MerchantWindow {
       }));
     }
     const totalCp = unitCp * sellQty;
-    // Private sale: this one goes in the seller's own pocket, not the stash.
-    const payee = toSeller ? this.viewer : getSellPayee(this.viewer);
+    // Money follows the goods: sell the party's loot and the party is paid,
+    // sell your own and you are. No rule to remember — the item says who owns it.
+    // The checkbox is the one override, for keeping a sale to yourself.
+    const payee = toSeller ? this.viewer : (item.parent ?? getSellPayee(this.viewer));
     try {
       if (this._hasMerchantOwnership()) {
         await addCoins(payee, totalCp);
