@@ -1,6 +1,6 @@
 import { MODULE_ID, getMerchantActor, getTileMerchantActorId, ensureMerchantOwnership, getItemIdentityKey, isCoinItem } from "./merchant-store.js";
 import { registerTileHooks } from "./tile-link.js";
-import { registerTokenHooks, registerTokenSettings } from "./token-link.js";
+import { registerTokenHooks, registerTokenSettings, setTokenClickHandler } from "./token-link.js";
 import { MerchantWindow } from "./merchant-window.js";
 import { registerSoundSettings } from "./sound-fx.js";
 import { registerSocketBridge } from "./socket-bridge.js";
@@ -14,6 +14,12 @@ Hooks.once("init", () => {
   registerSoundSettings();
   registerTokenSettings();
   registerSellSettings();
+});
+
+// Before the first canvas draw — see registerTokenHooks for why this cannot wait
+// for `ready`.
+Hooks.once("setup", () => {
+  registerTokenHooks();
 });
 
 Hooks.once("ready", async () => {
@@ -87,9 +93,8 @@ Hooks.once("ready", async () => {
     merchantWindow.open(actor, placeable);
   };
   registerTileHooks(openShop);
-  // Same window, reached by double-clicking a merchant token. Tokens carry a
-  // hover name; tiles cannot.
-  registerTokenHooks(openShop);
+  // The token override is already installed (setup); it just needs the window.
+  setTokenClickHandler(openShop);
 
   // Module API for macros / external use
   const mod = game.modules.get(MODULE_ID);

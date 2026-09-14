@@ -2,6 +2,22 @@
 
 All notable changes are listed here. The version format follows [Semantic Versioning](https://semver.org/).
 
+## [0.1.29] — Fix: token shops only worked after a scene change
+
+Double-clicking a merchant opened the loot sheet instead of the shop — but only
+for tokens that were already on screen. Change scene and back, and the same
+token worked. That intermittency was the whole clue.
+
+A Token's `MouseInteractionManager` captures its callbacks when the token is
+**drawn**, binding whatever `_onClickLeft2` sits on the prototype at that moment.
+The override was installed at `ready`, which lands after the initial canvas
+draw, so every token already on screen kept a reference to the original method.
+Tokens drawn later picked up the patched one, which is why a redraw "fixed" it.
+
+The override now installs at `setup`, before any token is drawn. Since the
+merchant window does not exist that early, the click callback is handed over
+separately at `ready` — the patch goes in first, the behaviour is wired in after.
+
 ## [0.1.28] — Sales pay the party, and a merchant can run out of money
 
 Two rules the shop needed and did not have.

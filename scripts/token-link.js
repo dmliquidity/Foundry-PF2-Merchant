@@ -21,6 +21,15 @@ import {
 
 export const SETTING_TOKEN_SHOPS = "tokenShops";
 
+// Set at ready, once the merchant window exists. The prototype patch has to go
+// in at setup — before any token is drawn — so the two are deliberately split.
+let _onTokenClick = null;
+
+/** @param {(actor: Actor, token: Token) => void} cb */
+export function setTokenClickHandler(cb) {
+  _onTokenClick = cb;
+}
+
 /**
  * A merchant is a Loot actor the module has configured — markup, sell rate or
  * services. A plain loot pile (a treasure chest, a corpse) has none of those and
@@ -57,10 +66,16 @@ function tokenShopsEnabled() {
 }
 
 /**
- * @param {(actor: Actor, token: Token) => void} onTokenClick  same callback the
- *   tile path uses, so both open the identical window.
+ * Install the double-click override.
+ *
+ * MUST run at `setup`, not `ready`. A Token's MouseInteractionManager captures
+ * its callbacks when the token is DRAWN, binding whatever `_onClickLeft2` was on
+ * the prototype at that moment. Patching at `ready` lands after the initial
+ * canvas draw, so every token already on screen keeps a reference to the
+ * original method and opens the loot sheet — while any token drawn afterwards
+ * (say, after a scene change) works fine. That intermittency is the tell.
  */
-export function registerTokenHooks(onTokenClick) {
+export function registerTokenHooks() {
   const cls = CONFIG.Token?.objectClass;
   if (!cls?.prototype?._onClickLeft2) {
     console.warn(`${MODULE_ID} | Token#_onClickLeft2 missing, token shops disabled`);
@@ -96,7 +111,7 @@ export function registerTokenHooks(onTokenClick) {
     }
     if (game.user.isGM && alt) return original.apply(this, arguments);
 
-    if (typeof onTokenClick === "function") onTokenClick(this.actor, this);
+    if (typeof _onTokenClick === "function") _onTokenClick(this.actor, this);
   };
 
   // Players can only buy and sell if they own the loot actor. The tile flow
